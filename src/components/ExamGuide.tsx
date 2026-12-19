@@ -75,18 +75,18 @@ export const ExamGuide: React.FC = () => (
     {/* 試験の概要 */}
     <Section title="試験の概要">
       <Row label="実施方式" value="CBT（Computer Based Testing）— 全国のテストセンターで通年受験可" />
-      <Row label="出題形式" value="多肢選択式（コンピュータ画面上で解答）" />
+      <Row label="出題形式" value="4〜5肢選択式（コンピュータ画面上で解答）" />
       <Row label="問題数 / 試験時間" value={`${EXAM_CONFIG.questionCount} / ${EXAM_CONFIG.duration}分（1問あたり約2分）`} />
-      <Row label="合格基準" value={`${EXAM_CONFIG.passingScoreLabel}（概ね${EXAM_CONFIG.passingQuestions}正答が目安）`} />
-      <Row label="受験料" value="一般 6,000円 / 学割 4,000円（税込）" />
-      <Row label="電卓" value="持ち込み可（四則演算・ルート・メモリのある一般電卓。関数電卓は不可）" />
-      <Row label="再受験" value="前回受験終了から最短1週間後に可" />
+      <Row label="合格基準" value={`${EXAM_CONFIG.passingScoreLabel}`} />
+      <Row label="受験料" value="一般 6,000円 / 学割 4,000円（税込、2026年12月時点）" />
+      <Row label="電卓" value="持ち込み可（四則演算・百分率・平方根が計算できる一般電卓か事務用電卓を1台まで。関数電卓は不可）" />
+      <Row label="再受験" value="前回の試験終了から7日（168時間）以上あければ可" />
       <div style={{ marginTop: '0.75rem', padding: '0.6rem 0.8rem', background: '#f0fdf4', borderRadius: 8, fontSize: '0.8rem', color: '#166534' }}>
         <Lightbulb size={13} style={{ marginRight: 4, verticalAlign: 'middle' }} />
         3級は「統計リテラシーの入口」を問う試験。公式の丸暗記より、<strong>「なぜその数値が使われるのか」という概念の理解</strong>が合格への近道です。
       </div>
       <div style={{ marginTop: '0.6rem', fontSize: '0.75rem', color: '#94a3b8' }}>
-        ※ 受験料・試験形式は変更される場合があります。最新情報は<a href="https://www.toukei-kentei.jp/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>統計検定公式サイト</a>でご確認ください。
+        ※ 受験料・試験形式は変更される場合があります。最新情報は<a href="https://www.toukei-kentei.jp/grade/grade3/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>統計検定公式サイトの3級の頁</a>でご確認ください。
       </div>
     </Section>
 
@@ -165,7 +165,7 @@ export const ExamGuide: React.FC = () => (
       {[
         { icon: '⏱', title: '1問2分のペース配分', body: '60分・30問で1問平均2分。グラフ読み取りや定義問題など計算不要な問題を素早く片付け、計算問題に時間を残す。詰まったらフラグを付けて次へ進む。' },
         { icon: '🔢', title: '電卓のメモリ機能を練習する', body: 'M+で偏差の二乗を加算し、MRで合計を呼び出すと分散の計算が大幅に速くなる。MCでリセットを忘れずに。本番前に必ず操作練習をしておく。' },
-        { icon: '📊', title: 'CBTの画面操作に慣れる', body: '統計数値表は別ウィンドウで開く形式。画面と手元の計算用紙を往復しながら解くリズムを事前に練習しておく。試験開始時に文字サイズ調整も忘れずに。' },
+        { icon: '📊', title: 'CBTの画面操作に慣れる', body: '問題は画面に出ますが、統計数値表は紙で配られ、試験後に回収されます。計算用紙も会場で配られるので、画面と手元の数表、計算用紙を行き来しながら解く練習をしておきます。' },
         { icon: '💡', title: '用語の定義を正確に覚える', body: '「信頼区間は母平均が含まれる確率ではない」「排反と独立は別の概念」など、紛らわしい定義の引っかけ問題が多い。言葉の意味を正確に押さえておく。' },
         { icon: '🏢', title: 'CBT会場の環境に動じない準備をする', body: 'テストセンターは様々な試験の受験者が混在するマルチ会場。他の受験者の入退室やキーボード操作音が気になることがある。日常の学習を静かすぎる環境だけで行わず、ある程度の雑音下でも集中する練習をしておくと本番に強くなる。' },
       ].map(a => (
