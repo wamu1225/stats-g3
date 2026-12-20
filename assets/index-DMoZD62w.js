@@ -1,4 +1,4 @@
-import{a as e}from"./rolldown-runtime-COnpUsM8.js";import{i as t,n,r,t as i}from"./motion-Ml2aNURp.js";import{i as a}from"./react-DL9wba-t.js";import{a as o,c as s,d as c,f as l,h as u,i as d,l as f,m as p,n as m,o as h,p as g,r as _,s as v,t as ee,u as y}from"./recharts-DQBNLGry.js";import{t as b}from"./katex-BqFIlC7c.js";(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),e.crossOrigin===`use-credentials`?t.credentials=`include`:e.crossOrigin===`anonymous`?t.credentials=`omit`:t.credentials=`same-origin`,t}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();var x=e(t(),1),S=a(),C=[{id:`1.1-descriptive`,updatedAt:`2026-08-26`,title:`データの代表値と尺度水準`,chapter:1,scope:`3級`,description:`平均・中央値・最頻値と、データの尺度水準（何の統計量が使えるか）を学びます。`,content:`💡 **このモジュールで学ぶこと**
+import{a as e}from"./rolldown-runtime-COnpUsM8.js";import{i as t,n,r,t as i}from"./motion-Ml2aNURp.js";import{i as a}from"./react-DL9wba-t.js";import{a as o,c as s,d as c,f as l,h as u,i as d,l as f,m as p,n as m,o as h,p as g,r as _,s as v,t as ee,u as y}from"./recharts-DQBNLGry.js";import{t as b}from"./katex-BqFIlC7c.js";(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),e.crossOrigin===`use-credentials`?t.credentials=`include`:e.crossOrigin===`anonymous`?t.credentials=`omit`:t.credentials=`same-origin`,t}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();var x=e(t(),1),S=a(),C=[{id:`1.1-descriptive`,updatedAt:`2026-12-20`,title:`データの代表値と尺度水準`,chapter:1,scope:`3級`,description:`平均・中央値・最頻値と、データの尺度水準（何の統計量が使えるか）を学びます。`,content:`💡 **このモジュールで学ぶこと**
 
 「クラス30人の試験結果を集めました。何から読み取ればいいでしょうか？」データが手元に揃ったとき、最初にするべきことは「整理して要約する」ことです。平均・中央値・最頻値は、大量のデータを1個の数値に圧縮し、全体の特徴を素早く把握するための道具です。そして、どの代表値が使えるかは「データの種類」によって決まります。
 
@@ -10,13 +10,13 @@ import{a as e}from"./rolldown-runtime-COnpUsM8.js";import{i as t,n,r,t as i}from
 
 このデータの代表値を3種類で計算すると：
 
-- **平均（mean）**：全員の年収を足して人数で割る。外れ値2000万円に引っ張られ、平均は約426万円になり、実態より大幅に高くなります。
+- **平均（mean）**：全員の年収を足して人数で割る。外れ値2000万円に引っ張られ、平均は (300+320+…+420+2000)÷10 = 526万円になり、実態より大幅に高くなります。
 - **中央値（median）**：大小順に並べたときの真ん中の値。10人なら5番目と6番目の平均 = (360+380)/2 = 370万円。外れ値の影響をほとんど受けません。
 - **最頻値（mode）**：最も多く現れる値。このデータでは全員異なるため意味をなしませんが、「血液型の分布」など、同じ値が繰り返し現れるデータで特に有効です。
 
 | 代表値 | この年収の例での値 | 外れ値への強さ | 向いているデータ |
 | --- | --- | --- | --- |
-| 平均 | 約426万円（実態より高い） | 弱い（外れ値に引っぱられる） | 外れ値が少なく左右対称なデータ |
+| 平均 | 526万円（実態より高い） | 弱い（外れ値に引っぱられる） | 外れ値が少なく左右対称なデータ |
 | 中央値 | 370万円（実感に近い） | 強い | 外れ値・歪みのあるデータ |
 | 最頻値 | 全員異なり無意味 | 強い | カテゴリ・同じ値が繰り返すデータ |
 
