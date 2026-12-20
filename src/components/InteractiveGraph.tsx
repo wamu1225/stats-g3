@@ -283,7 +283,7 @@ function HistogramGraph() {
         </BarChart>
       </ResponsiveContainer>
       <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-        n を増やすほど正規分布の形に近づきます（中心極限定理）
+        n を増やすほど、ヒストグラムはもとの分布の形（ここでは正規分布）に近づきます。データそのものが正規分布になるわけではありません（平均の分布の話は 3.3 の中心極限定理）
       </p>
     </div>
   );
