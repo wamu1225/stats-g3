@@ -41,7 +41,7 @@
         }
       })();
     </script>
-    <script type="module" crossorigin src="../assets/index-DMoZD62w.js"></script>
+    <script type="module" crossorigin src="../assets/index-CebB2ios.js"></script>
     <link rel="modulepreload" crossorigin href="../assets/rolldown-runtime-COnpUsM8.js">
     <link rel="modulepreload" crossorigin href="../assets/motion-Ml2aNURp.js">
     <link rel="modulepreload" crossorigin href="../assets/react-DL9wba-t.js">
@@ -61,7 +61,7 @@
 <h3 style="font-size:1.05rem;margin:18px 0 6px">1. 全数調査と標本調査：調べる範囲の選択</h3>
 <p style="margin:0 0 12px"><strong>全数調査（悉皆調査）</strong>とは、母集団のすべてのメンバーを調査する方法です。日本の国勢調査はその代表例で、5年ごとに全世帯を対象に実施されます。全数調査は完全な情報が得られる一方、コスト・時間・労力が膨大になります。また、食品の品質検査のように「全部調べたらサンプルがなくなる」場合には物理的に不可能です。</p>
 <p style="margin:0 0 12px"><strong>標本調査</strong>とは、母集団から一部（<strong>標本</strong>）を取り出して調査し、その結果から母集団全体を推測する方法です。視聴率調査・選挙の出口調査・工場の品質管理など、日常のほとんどの統計調査は標本調査です。</p>
-<ul style="padding-left:20px"><li><strong>全数調査</strong>：対象は全体のすべて。コストは高く、精度は完全（誤差なし）。例：国勢調査、全数検査</li><li><strong>標本調査</strong>：対象は一部のみ。コストは低く、標本誤差が必ず生じる。例：視聴率調査、品質管理</li></ul>
+<ul style="padding-left:20px"><li><strong>全数調査</strong>：対象は全体のすべて。コストは高い。標本誤差は無いが、回答の誤りや未回答などの非標本誤差は起こりうる。例：国勢調査、全数検査</li><li><strong>標本調査</strong>：対象は一部のみ。コストは低く、標本誤差が必ず生じる。例：視聴率調査、品質管理</li></ul>
 <p style="margin:0 0 12px">標本調査では必ず「<strong>標本誤差</strong>」（偶然による推測のブレ）が生じます。しかしこれは統計的手法で定量化できます（信頼区間、Chapter 4で学習）。また、取り出す標本の個数を<strong>標本の大きさ</strong>（サンプルサイズ）といい、標本の大きさが大きいほど標本誤差は小さくなります。</p>
 <hr style="border:0;border-top:1px solid #ddd;margin:18px 0">
 <h3 style="font-size:1.05rem;margin:18px 0 6px">2. 無作為抽出：代表性の確保</h3>
@@ -80,12 +80,12 @@
 <p style="margin:0 0 12px"><strong>観察研究</strong>とは、研究者が条件を操作せず、自然に起きていることを観察・記録する方法です。疫学研究（「喫煙者と非喫煙者を10年追跡して肺がん発症を比較する」）はその典型です。</p>
 <p style="margin:0 0 12px">観察研究の限界：<strong>交絡因子</strong>（confounding factor）の存在です。「コーヒーを飲む人はがんになりやすい」という観察結果が出ても、「コーヒー好きは喫煙率も高い」という交絡因子があれば、コーヒー自体が原因とは言えません。実験研究ではランダム化により交絡を防げますが、観察研究ではそれができません。</p>
 <p style="margin:0 0 12px">ランダム化は、実験を組み立てるときの原則の一つにすぎません。同じ条件を繰り返して偶然のばらつきを見積もる反復や、条件のそろった区画に分けて比べる局所管理をあわせた三つの原則（フィッシャーの3原則）は、統計検定2級の「データ収集法と実験計画」 で扱っています。</p>
-<p style="margin:0 0 12px"><strong style="color:#2563eb">試験ポイント：</strong>「因果関係を示せるのは実験研究（特にランダム化比較試験）」「相関関係しか示せないのは観察研究」という区別は、ニュースの調査結果を読むときにも使えます。</p>
+<p style="margin:0 0 12px"><strong style="color:#2563eb">試験ポイント：</strong>「因果関係を示せるのは実験研究（特にランダム化比較試験）」「観察研究だけでは因果関係を断定しにくい」という区別は、ニュースの調査結果を読むときにも使えます。</p>
 <hr style="border:0;border-top:1px solid #ddd;margin:18px 0">
 <h3 style="font-size:1.05rem;margin:18px 0 6px">よくある誤解・つまずき</h3>
-<ul style="padding-left:20px"><li><strong>標本を大きくしても、選び方が偏っていれば結果は偏ったままです。</strong> 大事なのは「大きさ」より「無作為性（偏りのなさ）」。ネット調査や自己申告は偏りの温床（サンプリングバイアス）。</li><li><strong>観察研究では因果関係は示せません。</strong> 交絡因子があるため。因果を示せるのはランダム化比較試験（実験研究）です。</li><li><strong>系統抽出（等間隔抽出）はリストに周期性があると偏ります。</strong> 抽出間隔と周期が一致すると代表性が崩れます。</li></ul>
+<ul style="padding-left:20px"><li><strong>標本を大きくしても、選び方が偏っていれば結果は偏ったままです。</strong> 大事なのは「大きさ」より「無作為性（偏りのなさ）」。ネット調査や自己申告は偏りの温床（サンプリングバイアス）。</li><li><strong>観察研究だけでは因果関係を断定しにくい。</strong> 交絡因子を取り除けないため。因果を確かめる最も強い方法はランダム化比較試験（実験研究）です。</li><li><strong>系統抽出（等間隔抽出）はリストに周期性があると偏ります。</strong> 抽出間隔と周期が一致すると代表性が崩れます。</li></ul>
 <h3 style="font-size:1.05rem;margin:18px 0 6px">ここまでのまとめ</h3>
-<ul style="padding-left:20px"><li><strong>全数調査</strong>（誤差なし・高コスト）と<strong>標本調査</strong>（標本誤差はあるが現実的）。</li><li><strong>無作為抽出</strong>（全員が等確率で選ばれる）で代表性を確保。方法：単純・系統・層化・クラスター。</li><li><strong>実験研究（RCT）は因果を示せる／観察研究は相関まで</strong>（交絡に注意）。</li></ul></div>
+<ul style="padding-left:20px"><li><strong>全数調査</strong>（標本誤差なし。ただし非標本誤差はある・高コスト）と<strong>標本調査</strong>（標本誤差はあるが現実的）。</li><li><strong>無作為抽出</strong>（全員が等確率で選ばれる）で代表性を確保。方法：単純・系統・層化・クラスター。</li><li><strong>実験研究（RCT）は因果を確かめやすい／観察研究だけでは因果を断定しにくい</strong>（交絡に注意）。</li></ul></div>
   <section style="margin-top:28px">
   <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:12px;color:#1e3a5f">確認クイズ（抜粋）</h2>
   <div style="margin-bottom:12px;padding:12px;background:#f8fafc;border-radius:6px;border-left:3px solid #2563eb">
