@@ -17,7 +17,7 @@ export function buildUsecaseHtml(base: string): string {
   <p style="color:#444;margin-bottom:4px">「何を知りたいか」から、まとめ方やグラフを選びます。</p>
   ${wrapOpen}<thead><tr>${th('目的')}${th('使う手法')}${th('参照')}</tr></thead><tbody>
   ${row(['データの中心を1つの数で表す', '平均値・中央値・最頻値（外れ値が多いときは中央値）', lk('1.1-descriptive','1.1')])}
-  ${row(['データのばらつきを表す', '分散・標準偏差・四分位範囲', lk('1.1-descriptive','1.1')])}
+  ${row(['データのばらつきを表す', '分散・標準偏差・四分位範囲', lk('1.6-dispersion','1.6')])}
   ${row(['分布の形を視覚的に見る', 'ヒストグラム・箱ひげ図', lk('1.2-visualization','1.2')])}
   ${row(['2つの量の関係を見る', '散布図・相関係数', lk('1.5-correlation','1.5')])}
   ${row(['時間にそった変化を読む', '折れ線グラフ・移動平均', lk('1.4-timeseries','1.4')])}

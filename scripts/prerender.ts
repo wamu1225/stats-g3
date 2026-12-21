@@ -496,11 +496,11 @@ const glossaryTermsHtml = Object.values(glossary).slice(0, 30).map((t: { term: s
 const staticPageContents: Record<string, { title: string; description: string; bodyHtml: string }> = {
   glossary: {
     title: '用語集',
-    description: '統計検定3級の範囲の用語を一覧で解説。平均・分散・標準偏差・確率分布・仮説検定など試験に出る統計用語を網羅。',
+    description: '統計の用語を一覧で解説。標本・P値・中心極限定理・有意水準など3級で出会う用語と、最尤推定法・AICなど3級より先の用語を載せています。',
     bodyHtml: `<div style="background:#eff6ff;border-bottom:1px solid #bfdbfe;padding:10px 16px;font-size:0.88rem;text-align:center;margin-bottom:16px;border-radius:6px;max-width:860px;margin-left:auto;margin-right:auto"><a href="https://study-apps.com/" style="color:#1e3a8a;text-decoration:none;font-weight:600">← study-apps.com 学習サイト集トップへ</a></div><article id="static-fallback" style="font-family:sans-serif;line-height:1.7;max-width:860px;margin:0 auto;padding:24px 16px">
   <nav style="margin-bottom:16px"><a href="/stats-g3/" style="color:#2563eb;text-decoration:none">← ホームへ戻る</a></nav>
   <h1 style="font-size:1.6rem;font-weight:700;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-bottom:20px">用語集</h1>
-  <p style="color:#555;margin-bottom:24px">統計検定3級の範囲の用語を一覧で解説します。平均・分散・標準偏差・確率分布・仮説検定など試験に出る統計用語を網羅しています。</p>
+  <p style="color:#555;margin-bottom:24px">統計の用語を一覧で解説します。標本・P値・中心極限定理・有意水準など3級で出会う用語と、最尤推定法・AICなど3級より先の用語を載せています。</p>
 ${glossaryTermsHtml}
 </article>`
   },
@@ -616,7 +616,7 @@ ${glossaryTermsHtml}
     <h2 style="font-size:1.2rem;font-weight:700;margin-bottom:8px">コンテンツ構成</h2>
     <ul style="color:#444;padding-left:20px">
       <li><strong>学習モジュール</strong>：データの整理・確率・確率分布・推定・検定・回帰分析など</li>
-      <li><strong>用語集</strong>：3級の範囲の用語の解説</li>
+      <li><strong>用語集</strong>：3級で出会う用語と、より先の用語の解説</li>
       <li><strong>公式集</strong>：重要公式の一覧</li>
       <li><strong>確認クイズ</strong>：各モジュールの理解度確認</li>
     </ul>

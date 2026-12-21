@@ -102,7 +102,7 @@ export const glossary: Record<string, Term> = {
   'odds': {
     id: 'odds',
     term: 'オッズ比 (Odds Ratio)',
-    explanation: '「ある事象が起こる確率」と「起こらない確率」の比。ギャンブルの配当設定の考え方に近く、ある要因がリスクを何倍高めるかを示す際によく用いられます。',
+    explanation: '2つの群の「オッズ」の比。オッズとは、ある事象が起こる確率と起こらない確率の比（確率 p なら p/(1−p)）です。ある要因がある群で、ない群にくらべて事象の起こりやすさ（オッズ）を何倍にするかを示す際に用いられます。',
     level: '中級',
     relatedTerms: ['logistic']
   },
