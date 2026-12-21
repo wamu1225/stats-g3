@@ -19,7 +19,7 @@ const escHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 // MathDisplay.tsx と同じオプション・同じクラス名を使い、ハイドレーション後との見た目の一致を狙う。
 function renderMath(formula: string, block: boolean): string {
   try {
-    const html = katex.renderToString(formula, { displayMode: block, throwOnError: false, output: 'html' });
+    const html = katex.renderToString(formula, { displayMode: block, throwOnError: false, output: 'htmlAndMathml' });
     return block ? `<div class="math-block-container" style="margin:1rem 0"><div class="katex-display">${html}</div></div>` : `<span class="katex-inline">${html}</span>`;
   } catch {
     return escHtml(formula);
@@ -30,13 +30,19 @@ function renderMath(formula: string, block: boolean): string {
 const inlineHtml = (raw: string): string => {
   const s = raw.replace(/\[\[.*?\]\]/g, '').replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1');
   const tokens = s.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+\$)/g);
-  return tokens
+  // 太字（**…**）は数式をまたぐことがあるため、トークンをまたいで開閉を持ち越す
+  let bold = false;
+  const out = tokens
     .map((t) => {
       if (t.startsWith('$$') && t.endsWith('$$') && t.length >= 4) return renderMath(t.slice(2, -2), true);
       if (t.startsWith('$') && t.endsWith('$') && t.length >= 2) return renderMath(t.slice(1, -1), false);
-      return escHtml(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      return escHtml(t)
+        .split('**')
+        .map((seg, i) => (i === 0 ? seg : (bold = !bold) ? '<strong>' + seg : '</strong>' + seg))
+        .join('');
     })
     .join('');
+  return bold ? out + '</strong>' : out;
 };
 
 // 表・見出し・リストを静的HTMLへ変換（旧stripMarkdownは表を丸ごと削除していたため新設。
@@ -338,7 +344,7 @@ function mdToHtml(content: string): string {
       const own = rest.match(/^\*\*([^*]+[：:])\*\*\s*/);
       const label = own ? own[1].replace(/[：:]$/, '') : LINE_MARKERS[markerKey];
       const body = own ? rest.slice(own[0].length) : rest;
-      out.push(`<p style="margin:0 0 12px"><strong style="color:#2563eb">${label}：</strong>${inlineHtml(body)}</p>`); i++; continue;
+      out.push(`<p style="margin:0 0 12px"><strong style="color:#2563eb">${inlineHtml(label)}：</strong>${inlineHtml(body)}</p>`); i++; continue;
     }
     out.push(`<p style="margin:0 0 12px">${inlineHtml(t)}</p>`); i++;
   }
@@ -481,9 +487,9 @@ for (const mod of modules) {
 
 const glossaryTermsHtml = Object.values(glossary).slice(0, 30).map((t: { term: string; level: string; explanation: string }) =>
   `<div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #eee">
-    <strong style="font-size:1rem;color:#1e3a5f">${t.term}</strong>
+    <strong style="font-size:1rem;color:#1e3a5f">${inlineHtml(t.term)}</strong>
     <span style="display:inline-block;font-size:0.75rem;color:#fff;background:${t.level === '基礎' ? '#16a34a' : t.level === '中級' ? '#2563eb' : '#9333ea'};padding:1px 6px;border-radius:4px;margin-left:8px">${t.level}</span>
-    <p style="margin:6px 0 0;color:#444;line-height:1.6">${t.explanation.replace(/\$[^$]+\$/g, '').replace(/\*\*(.*?)\*\*/g, '$1')}</p>
+    <p style="margin:6px 0 0;color:#444;line-height:1.6">${inlineHtml(t.explanation)}</p>
   </div>`
 ).join('\n');
 
