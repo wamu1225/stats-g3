@@ -322,7 +322,7 @@ function ScatterGraph() {
         </ScatterChart>
       </ResponsiveContainer>
       <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-        オレンジは回帰直線（傾き＝r）。r が +1 に近いほど点が直線に集まり右上がり、−1 で右下がり、0 でばらばらになります。
+        オレンジは回帰直線（縦横とも標準化したデータなので傾き＝r。一般には傾き＝r×Yの標準偏差÷Xの標準偏差）。r が +1 に近いほど点が直線に集まり右上がり、−1 で右下がり、0 でばらばらになります。
       </p>
     </div>
   );
