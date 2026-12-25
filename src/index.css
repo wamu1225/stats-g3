@@ -5,7 +5,7 @@
 
 :root {
   /* Brand — 新芽グリーン（はじめの一歩・成長・やさしさ） */
-  --primary: #12864b;
+  --primary: #118148; /* 12-25 監督：小さい文字で 4.42→4.71 */
   --primary-hover: #0d6b3b;
   --primary-light: #e9f8ef;
   --primary-text: #0f7a45;

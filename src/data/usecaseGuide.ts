@@ -42,7 +42,7 @@ export function buildUsecaseHtml(base: string): string {
   ${row(['ある変数から別の変数を予測する', '回帰分析（最小二乗法）', lk('5.1-regression','5.1')])}
   </tbody>${wrapClose}
 
-  <p style="margin-top:8px;font-size:0.85rem;color:#888">※ 早見表は典型的な対応を示すものです。データの種類（質的・量的）や標本の大きさによって適切な手法は変わります。詳細は各モジュールをご確認ください。</p>
+  <p style="margin-top:8px;font-size:0.85rem;color:#727272">※ 早見表は典型的な対応を示すものです。データの種類（質的・量的）や標本の大きさによって適切な手法は変わります。詳細は各モジュールをご確認ください。</p>
   <p style="margin-top:16px"><a href="${base}/" style="color:#2563eb">← ホームへ戻る</a></p>
 </article>`;
 }
