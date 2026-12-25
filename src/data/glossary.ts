@@ -35,7 +35,7 @@ export const glossary: Record<string, Term> = {
   'fisher-info': {
     id: 'fisher-info',
     term: 'フィッシャー情報量',
-    explanation: 'データが母数 $\\theta$ についてどれだけの情報を持つかを表す指標。適当な正則条件のもとで、$n$ 個の独立な観測による $\\theta$ の不偏推定量の分散は $1/(nI(\\theta))$ より小さくできません（クラメール・ラオの不等式。$I(\\theta)$ は観測1個分の情報量）。情報量が大きいほど、この下限は下がります。',
+    explanation: 'データが母数 $\\theta$ についてどれだけの情報を持つかを表す指標。適当な正則条件のもとで、同じ分布に従う独立な $n$ 個の観測による $\\theta$ の不偏推定量の分散は $1/(nI(\\theta))$ より小さくできません（クラメール・ラオの不等式。$I(\\theta)$ は観測1個分の情報量）。情報量が大きいほど、この下限は下がります。',
     formula: 'I(\\theta) = E \\left[ \\left( \\frac{\\partial}{\\partial \\theta} \\log f(X|\\theta) \\right)^2 \\right]',
     level: '上級',
     relatedTerms: ['mle']
@@ -177,7 +177,7 @@ export const glossary: Record<string, Term> = {
   'eigen': {
     id: 'eigen',
     term: '固有値・固有ベクトル',
-    explanation: '行列をかけても向きが変わらない（または逆向きになるだけの）ゼロでないベクトルと、その倍率。主成分分析では分散共分散行列（または相関行列）の固有ベクトルが主成分の方向を、固有値がその方向の分散を表します。',
+    explanation: '行列をかけた結果がもとのベクトルの定数倍になる、ゼロでないベクトル（固有ベクトル）と、その倍率（固有値）。主成分分析では分散共分散行列（または相関行列）の固有ベクトルが主成分の方向を、固有値がその方向の分散を表します。',
     level: '上級',
     relatedTerms: ['mahalanobis']
   },
