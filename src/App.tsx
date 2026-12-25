@@ -12,6 +12,8 @@ import { TermText } from './components/TermGlossary';
 import { DistributionSelector } from './components/DistributionSelector';
 import { ExamGuide } from './components/ExamGuide';
 import { buildUsecaseHtml } from './data/usecaseGuide';
+import { FIGURES } from './data/figures';
+import { PAGE_UPDATED, jaDate } from './data/pageInfo';
 import { ChevronLeft, ChevronRight, Book, LayoutDashboard, ArrowRight, Search as SearchIcon, X, Lightbulb, Target, ArrowDown, Dumbbell, Trash2, FileText, Shuffle, CheckCircle2, XCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { sitePath, spaClick } from './utils/spaLink';
@@ -49,7 +51,7 @@ function sampleN<T>(arr: T[], n: number): T[] {
   return shuffled.slice(0, n);
 }
 
-type View = 'dashboard' | 'glossary' | 'cheatsheet' | 'randomquiz' | 'privacy' | 'about' | 'guide' | 'usecase';
+type View = 'dashboard' | 'glossary' | 'randomquiz' | 'privacy' | 'about' | 'guide' | 'usecase';
 
 function App() {
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null);
@@ -151,14 +153,25 @@ function App() {
       const segments = window.location.pathname.split('/').filter(Boolean);
       const lastSegment = segments[segments.length - 1];
       
-      const isCustomView = ['glossary', 'cheatsheet', 'privacy', 'about', 'guide', 'usecase'].includes(lastSegment || '');
+      const isCustomView = ['glossary', 'privacy', 'about', 'guide', 'usecase'].includes(lastSegment || '');
       
-      if (isCustomView) {
+      if (lastSegment === 'cheatsheet') {
+        // 公式集は試験ガイドへまとめた。配信上は転送頁が受けるが、直接描画された場合もここで送る。
+        window.history.replaceState(null, '', window.location.pathname.replace(/cheatsheet\/?$/, 'guide/#formulas'));
+        setView('guide');
+        setActiveModuleId(null);
+        document.title = '試験ガイドと公式集 | 統計検定 3級 学習リファレンス';
+      } else if (lastSegment === 'randomquiz') {
+        setActiveModuleId(null);
+        startRandomQuiz();
+        document.title = '全範囲クイズ | 統計検定 3級 学習リファレンス';
+      } else if (isCustomView) {
         setView(lastSegment as View);
         setActiveModuleId(null);
         if (lastSegment === 'privacy') document.title = 'プライバシーポリシー | 統計検定 3級 学習リファレンス';
         else if (lastSegment === 'about') document.title = 'サイトについて | 統計検定 3級 学習リファレンス';
-        else if (lastSegment === 'guide') document.title = '試験ガイド | 統計検定 3級 学習リファレンス';
+        else if (lastSegment === 'guide') document.title = '試験ガイドと公式集 | 統計検定 3級 学習リファレンス';
+        else if (lastSegment === 'glossary') document.title = '用語集 | 統計検定 3級 学習リファレンス';
         else if (lastSegment === 'usecase') document.title = '統計手法の使い分けガイド | 統計検定 3級 学習リファレンス';
       } else if (lastSegment && lastSegment !== 'stats-g3') {
         const found = modules.find(m => m.id === lastSegment);
@@ -179,11 +192,11 @@ function App() {
     handlePath();
     window.addEventListener('popstate', handlePath);
     return () => window.removeEventListener('popstate', handlePath);
-  }, []);
+  }, [startRandomQuiz]);
 
   const parseInlineContent = useCallback((text: string): React.ReactNode => {
     function parseInline(t: string): React.ReactNode {
-      const regex = /(\$\$[\s\S]*?\$\$|\$[\s\S]*?\$|\*\*[\s\S]*?\*\*|\[\[term:.*?\]\][\s\S]*?\[\[\/term\]\]|\[\[translate:.*?\]\][\s\S]*?\[\[\/translate\]\]|\[\[darts\]\]|\[\[practical:.*?\]\][\s\S]*?\[\[\/practical\]\]|\[\[conjugate\]\]|\[\[hierarchy\]\]|\[\[boxplot\]\]|\[\[venn\]\]|\[\[timeseries\]\]|\[\[histshapes\]\]|\[\[sampling\]\]|\[\[graphtypes\]\]|\[\[skewmean\]\]|\[\[ogive\]\]|\[\[deviation\]\]|\[\[rejection\]\]|\[\[ci\]\]|\[\[interactive:.*?\]\]|\[\[regularization-card\]\]|\[[^\]\n]+\]\([^)\n]+\))/g;
+      const regex = /(\$\$[\s\S]*?\$\$|\$[\s\S]*?\$|\*\*[\s\S]*?\*\*|\[\[term:.*?\]\][\s\S]*?\[\[\/term\]\]|\[\[translate:.*?\]\][\s\S]*?\[\[\/translate\]\]|\[\[darts\]\]|\[\[practical:.*?\]\][\s\S]*?\[\[\/practical\]\]|\[\[conjugate\]\]|\[\[hierarchy\]\]|\[\[boxplot\]\]|\[\[venn\]\]|\[\[histshapes\]\]|\[\[sampling\]\]|\[\[graphtypes\]\]|\[\[ogive\]\]|\[\[deviation\]\]|\[\[rejection\]\]|\[\[interactive:.*?\]\]|\[\[regularization-card\]\]|\[\[(?:income|citybox|augtemp|icescatter|iceline|height|cpi)\]\]|\[[^\]\n]+\]\([^)\n]+\))/g;
       const parts = t.split(regex);
       return (
         <>
@@ -238,40 +251,6 @@ function App() {
                 </div>
               </div>
             );
-            if (part === '[[ci]]') {
-              const muX = 150, n = 20, half = 30, top = 28, gap = 6.6;
-              let seed = 13;
-              const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-              const bars = Array.from({ length: n }, (_, i) => {
-                let off = (rnd() - 0.5) * 52;
-                if (i === 6) off = 42; // force one clear miss (~1/20)
-                return { cx: muX + off, y: top + i * gap, miss: Math.abs(off) > half };
-              });
-              const H = top + n * gap + 8;
-              return (
-                <figure key={key} className="g3-figure">
-                  <svg viewBox={`0 0 340 ${H + 20}`} role="img" aria-label="信頼区間の被覆：多数の95%信頼区間のうち約95%が母平均を含む" className="g3-fig-svg">
-                    <line x1={muX} y1={top - 8} x2={muX} y2={H} stroke="#334155" strokeWidth={1.4} strokeDasharray="4 3" />
-                    <text x={muX} y={14} textAnchor="middle" fontSize={13} fontWeight={700} fill="#334155">母平均 μ</text>
-                    {bars.map((b, i) => {
-                      const col = b.miss ? '#dc2626' : 'var(--primary)';
-                      return (
-                        <g key={i}>
-                          <line x1={b.cx - half} y1={b.y} x2={b.cx + half} y2={b.y} stroke={col} strokeWidth={2} />
-                          <line x1={b.cx - half} y1={b.y - 2.5} x2={b.cx - half} y2={b.y + 2.5} stroke={col} strokeWidth={1.5} />
-                          <line x1={b.cx + half} y1={b.y - 2.5} x2={b.cx + half} y2={b.y + 2.5} stroke={col} strokeWidth={1.5} />
-                          <circle cx={b.cx} cy={b.y} r={2} fill={col} />
-                        </g>
-                      );
-                    })}
-                    <text x={muX + 76} y={bars[6].y + 4} fontSize={12} fontWeight={700} fill="#b91c1c">← μを外した区間</text>
-                  </svg>
-                  <figcaption className="g3-fig-cap">
-                    「95%信頼区間」の正しい意味。同じ調査を何度も行うと、標本ごとに少しずつ違う区間ができる。このうち<strong>約95%が母平均 μ を含み、約5%（20回に1回ほど）は外す（赤）</strong>。だから「この1本の区間に μ が入る確率が95%」ではなく「この作り方をくり返すと95%の区間が μ を含む」が正確な言い方。
-                  </figcaption>
-                </figure>
-              );
-            }
             if (part === '[[rejection]]') {
               const cxc = 170, yb = 116, ph = 84, sc = 46; // x in ~[-3.4,3.4]
               const c = 2.064; // 本文の例：自由度24の両側5%
@@ -444,36 +423,6 @@ function App() {
                 </figure>
               );
             }
-            if (part === '[[skewmean]]') {
-              const x0 = 22, pw = 300, baseY = 112, top = 50;
-              const f = (t: number) => t * t * Math.exp(-1.1 * t);
-              const N = 80, tmax = 7;
-              const fs = Array.from({ length: N + 1 }, (_, k) => f((k / N) * tmax));
-              const mx = Math.max(...fs);
-              const X = (t: number) => x0 + (t / tmax) * pw;
-              const Y = (v: number) => baseY - (v / mx) * (baseY - top);
-              const pts = fs.map((v, k) => `${X((k / N) * tmax).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
-              const vline = (t: number, color: string, label: string, ly: number) => {
-                const x = X(t);
-                return (<g key={label}><line x1={x} y1={ly + 4} x2={x} y2={baseY} stroke={color} strokeWidth={1.7} strokeDasharray="3 2" /><text x={x} y={ly} textAnchor="middle" fontSize={13} fontWeight={700} fill={color}>{label}</text></g>);
-              };
-              return (
-                <figure key={key} className="g3-figure">
-                  <svg viewBox="0 0 344 140" role="img" aria-label="右に歪んだ分布での最頻値・中央値・平均の位置関係" className="g3-fig-svg">
-                    <polygon points={`${X(0).toFixed(1)},${baseY} ${pts} ${X(tmax).toFixed(1)},${baseY}`} fill="var(--primary)" fillOpacity={0.1} />
-                    <polyline points={pts} fill="none" stroke="var(--primary)" strokeWidth={2} />
-                    <line x1={x0} y1={baseY} x2={x0 + pw} y2={baseY} stroke="#cbd5e1" strokeWidth={1} />
-                    {vline(1.82, '#12864b', '最頻値', 18)}
-                    {vline(2.43, '#2563eb', '中央値', 36)}
-                    {vline(2.73, '#be185d', '平均', 18)}
-                    <text x={x0 + pw} y={132} textAnchor="end" fontSize={13} fill="#64748b">値 →（右に長い裾）</text>
-                  </svg>
-                  <figcaption className="g3-fig-cap">
-                    右に歪んだ分布（少数の大きな値が右の裾を作る）では、山の頂上が<strong>最頻値</strong>、真ん中が<strong>中央値</strong>、裾に引っぱられて右に寄るのが<strong>平均</strong>。この順で「最頻値 ≤ 中央値 ≤ 平均」になる。左右対称の分布なら三つは同じ位置に重なる。
-                  </figcaption>
-                </figure>
-              );
-            }
             if (part === '[[ogive]]') {
               const x0 = 46, y0 = 90, pw = 268, ph = 62;
               const X = (s: number) => x0 + ((s - 40) / 60) * pw;
@@ -531,41 +480,6 @@ function App() {
                   </svg>
                   <figcaption className="g3-fig-cap">
                     <strong>単純無作為抽出</strong>は母集団全体から等確率でばらばらに選ぶ。<strong>層化抽出</strong>は似た者どうしの層（例：年代）に分けて各層から選び、偏りを抑える。<strong>クラスター抽出</strong>は集団（例：学校・地区）に分け、選んだ集団を丸ごと調べる（コストは低いが精度は下がりやすい）。
-                  </figcaption>
-                </figure>
-              );
-            }
-            if (part === '[[timeseries]]') {
-              const N = 24, x0 = 30, y0 = 16, plotW = 288, plotH = 116;
-              let seed = 7;
-              const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-              const raw: number[] = [];
-              for (let t = 0; t < N; t++) raw.push(1 + 0.05 * t + 0.6 * Math.sin((2 * Math.PI * t) / 12) + (rnd() - 0.5) * 0.7);
-              const half = 2;
-              // 5項移動平均。前後2点がそろわない両端は計算しない
-              const ma = raw.slice(half, N - half).map((_, i) => raw.slice(i, i + 2 * half + 1).reduce((s, v) => s + v, 0) / (2 * half + 1));
-              const all = raw.concat(ma), mn = Math.min(...all), mx = Math.max(...all);
-              const sx = (t: number) => x0 + (t / (N - 1)) * plotW;
-              const sy = (v: number) => y0 + plotH - ((v - mn) / (mx - mn)) * plotH;
-              const rawPoly = raw.map((v, t) => `${sx(t).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
-              const maPoly = ma.map((v, t) => `${sx(t + half).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
-              return (
-                <figure key={key} className="g3-figure">
-                  <svg viewBox="0 0 328 220" role="img" aria-label="時系列：ぎざぎざの生データと、なめらかな移動平均のトレンド線" className="g3-fig-svg">
-                    <line x1={x0} y1={y0 + plotH} x2={x0 + plotW} y2={y0 + plotH} stroke="#cbd5e1" strokeWidth={1} />
-                    <polyline points={rawPoly} fill="none" stroke="#94a3b8" strokeWidth={1.3} />
-                    {raw.map((v, t) => <circle key={t} cx={sx(t)} cy={sy(v)} r={1.7} fill="#94a3b8" />)}
-                    <polyline points={maPoly} fill="none" stroke="var(--primary)" strokeWidth={2.8} />
-                    <line x1={x0} y1={y0 + plotH} x2={x0} y2={y0} stroke="#cbd5e1" strokeWidth={1} />
-                    <text x={x0 - 14} y={y0 + plotH / 2} textAnchor="middle" fontSize={13} fill="#64748b" transform={`rotate(-90 ${x0 - 14} ${y0 + plotH / 2})`}>値</text>
-                    <text x={x0 + plotW} y={y0 + plotH + 16} textAnchor="end" fontSize={13} fill="#64748b">時間（月）→</text>
-                    <line x1={x0} y1={y0 + plotH + 20} x2={x0 + 18} y2={y0 + plotH + 20} stroke="#94a3b8" strokeWidth={1.3} />
-                    <text x={x0 + 22} y={y0 + plotH + 25} fontSize={13} fill="#64748b">生データ（ノイズ）</text>
-                    <line x1={x0} y1={y0 + plotH + 44} x2={x0 + 18} y2={y0 + plotH + 44} stroke="var(--primary)" strokeWidth={2.8} />
-                    <text x={x0 + 22} y={y0 + plotH + 49} fontSize={13} fill="var(--primary)">5項移動平均（両端は計算できない）</text>
-                  </svg>
-                  <figcaption className="g3-fig-cap">
-                    生データ（灰）は短期のノイズで上下にぎざぎざ揺れて、長期の傾向が見えにくい。各点を「その点と前後2点ずつ、合わせて5点の平均」に置きかえる移動平均（色つき）を取ると、ノイズが打ち消し合ってなめらかになり、右肩上がりのトレンドがはっきり見える。
                   </figcaption>
                 </figure>
               );
@@ -799,6 +713,8 @@ function App() {
                 </figure>
               );
             }
+            const fig = part.match(/^\[\[([a-z]+)\]\]$/);
+            if (fig && FIGURES[fig[1]]) return <div key={key} dangerouslySetInnerHTML={{ __html: FIGURES[fig[1]] }} />;
             if (part.startsWith('[[interactive:')) {
               const typeMatch = part.match(/\[\[interactive:(.*?)\]\]/);
               if (typeMatch) {
@@ -862,12 +778,14 @@ function App() {
       const bodyStart = rows[1] && isSep(rows[1]) ? 2 : 1;
       const body = rows.slice(bodyStart).filter(r => !isSep(r));
       const th: React.CSSProperties = { border: '1px solid #e2e8f0', padding: '7px 10px', background: 'var(--primary)', color: '#fff', textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' };
+      // 「平均」「1月」のような短い項目が1文字ずつ縦に折れないようにする
+      const keep = (c: string): React.CSSProperties => c.length <= 4 ? { whiteSpace: 'nowrap' } : {};
       const td: React.CSSProperties = { border: '1px solid #e2e8f0', padding: '7px 10px', verticalAlign: 'top' };
       result.push(
         <div key={`tbl-${key}`} style={{ overflowX: 'auto', margin: '16px 0' }}>
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.92rem', lineHeight: 1.7 }}>
-            <thead><tr>{header.map((c, i) => <th key={i} style={th}>{parseInlineContent(c)}</th>)}</tr></thead>
-            <tbody>{body.map((r, ri) => <tr key={ri} style={ri % 2 ? { background: 'rgba(0,0,0,0.025)' } : undefined}>{r.map((c, ci) => <td key={ci} style={td}>{parseInlineContent(c)}</td>)}</tr>)}</tbody>
+            <thead><tr>{header.map((c, i) => <th key={i} style={{ ...th, whiteSpace: header[i].length <= 4 ? 'nowrap' : 'normal' }}>{parseInlineContent(c)}</th>)}</tr></thead>
+            <tbody>{body.map((r, ri) => <tr key={ri} style={ri % 2 ? { background: 'rgba(0,0,0,0.025)' } : undefined}>{r.map((c, ci) => <td key={ci} style={{ ...td, ...keep(c) }}>{parseInlineContent(c)}</td>)}</tr>)}</tbody>
           </table>
         </div>
       );
@@ -966,14 +884,11 @@ function App() {
           <a href={sitePath('glossary')} onClick={spaClick(() => switchView('glossary'))} className={`nav-tab ${view === 'glossary' ? 'active' : ''}`}>
             <Book size={18} /> 用語集
           </a>
-          <a href={sitePath('cheatsheet')} onClick={spaClick(() => switchView('cheatsheet'))} className={`nav-tab ${view === 'cheatsheet' ? 'active' : ''}`}>
-            <FileText size={18} /> 公式集
-          </a>
           <a href={sitePath('randomquiz')} onClick={spaClick(startRandomQuiz)} className={`nav-tab ${view === 'randomquiz' ? 'active' : ''}`}>
             <Shuffle size={18} /> 全範囲クイズ
           </a>
           <a href={sitePath('guide')} onClick={spaClick(() => switchView('guide'))} className={`nav-tab ${view === 'guide' ? 'active' : ''}`}>
-            <Target size={18} /> 試験ガイド
+            <Target size={18} /> 試験ガイド・公式集
           </a>
           <a href={sitePath('usecase')} onClick={spaClick(() => switchView('usecase'))} className={`nav-tab ${view === 'usecase' ? 'active' : ''}`}>
             <Lightbulb size={18} /> 使い分けガイド
@@ -990,6 +905,17 @@ function App() {
                 <span className="badge-chapter">Chapter {activeModule?.chapter}</span>
                 <h2 style={{ marginTop: '0.5rem' }}>{parseContent(activeModule?.title || '')}</h2>
                 <div className="content-body">{activeModule && parseContent(activeModule.content)}</div>
+                {activeModule && (
+                  <div className="page-sources">
+                    <p className="page-updated">最終更新：{jaDate(activeModule.updatedAt)}</p>
+                    <p className="page-sources-title">出典</p>
+                    <ul>
+                      {activeModule.sources.map((src) => (
+                        <li key={src.url}><a href={src.url} target="_blank" rel="noopener noreferrer">{src.label}</a>：{src.note}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <nav className="module-pager" aria-label="前後のモジュール">
                   {prevModule && (
                     <a className="btn module-pager-prev" href={sitePath(prevModule.id)} onClick={spaClick(() => updateModuleId(prevModule.id))}>
@@ -1138,41 +1064,6 @@ function App() {
                 </div>
               ) : null}
             </motion.div>
-          ) : view === 'cheatsheet' ? (
-            <motion.div key="cs" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-              <div style={{ marginBottom: '1.5rem' }}>
-                <h2 style={{ margin: '0 0 0.25rem', fontSize: '1.25rem', fontWeight: 800 }}>公式集</h2>
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>試験直前の確認用。各モジュールの重要公式をまとめました。</p>
-              </div>
-              {[1, 2, 3, 4, 5].map(ch => (
-                <div key={ch}>
-                  <div className="chapter-header">
-                    <span className="badge-chapter" style={{ fontSize: '0.7rem' }}>Chapter {ch}</span>
-                    <h3 className="content-h3" style={{ margin: '0.25rem 0 0' }}>{chapterNames[ch]}</h3>
-                  </div>
-                  {modules.filter(m => m.chapter === ch && m.keyFormulas && m.keyFormulas.length > 0).map(m => (
-                    <div key={m.id} className="card cs-module-card card-linked">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                        <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800 }}><a className="card-link" href={sitePath(m.id)} onClick={spaClick(() => updateModuleId(m.id))}>{m.title}</a></h4>
-                        {progress[m.id] && (
-                          <span className="progress-badge-small">
-                            {progress[m.id].score}/{progress[m.id].total}点
-                          </span>
-                        )}
-                      </div>
-                      <div className="cs-formulas">
-                        {m.keyFormulas!.map((kf, i) => (
-                          <div key={i} className="cs-formula-row">
-                            <span className="cs-label">{kf.label}</span>
-                            <div className="cs-formula"><MathDisplay formula={`\\displaystyle ${kf.formula}`} /></div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </motion.div>
           ) : view === 'dashboard' ? (
             <motion.div key="dash" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
               <DistributionSelector onSelect={updateModuleId} />
@@ -1227,7 +1118,7 @@ function App() {
                     <span className="quiz-card-icon"><Shuffle size={20} /></span>
                     <span className="quiz-card-main">
                       <span className="toc-title">全範囲クイズ</span>
-                      <span className="module-desc">全{modules.length}分野からランダム出題。総仕上げに。</span>
+                      <span className="module-desc">全{modules.length}分野から{comprehensiveQuizQuestions.length}問をランダムな順で出題。</span>
                     </span>
                     {progress[COMPREHENSIVE_KEY] && (
                       <span className={`progress-badge ${progress[COMPREHENSIVE_KEY].score === progress[COMPREHENSIVE_KEY].total ? 'perfect' : ''}`}>
@@ -1254,17 +1145,18 @@ function App() {
                 <section>
                   <h3>コンテンツ構成</h3>
                   <ul>
-                    <li><strong>学習モジュール（全10章）</strong>：確率分布・推定・検定・多変量解析・ベイズ統計・時系列分析など</li>
-                    <li><strong>用語集</strong>：3級で出会う用語と、より先の用語の解説</li>
-                    <li><strong>公式集</strong>：重要公式の一覧（印刷対応）</li>
-                    <li><strong>全範囲クイズ</strong>：全モジュールからランダム出題</li>
+                    <li><strong>学習モジュール（全{new Set(modules.map(m => m.chapter)).size}章、{modules.length}モジュール）</strong>：データの記述、確率の基礎、確率分布、統計的推測、回帰分析</li>
+                    <li><strong>用語集</strong>：3級で出会う用語{Object.keys(glossary).length}語の解説</li>
+                    <li><strong>試験ガイドと公式集</strong>：試験の形式、出題範囲と解説の対応、公式の一覧</li>
+                    <li><strong>確認クイズと全範囲クイズ</strong>：モジュールごとのクイズと、全モジュールから出題する{comprehensiveQuizQuestions.length}問</li>
+                    <li><strong>使い分けガイド</strong>：目的から手法を選ぶ早見表</li>
                   </ul>
                 </section>
 
                 <section>
                   <h3>編集・制作方針</h3>
-                  <p>本サイトのコンテンツは、統計検定の公式の出題範囲（試験要項）や、一般に流通している統計学の教科書・参考書を参照しつつ、運営者が内容を一から再構成し、高校生など初学者がつまずきやすい点を補う形で独自に解説しています。他サイトの文章をそのまま転載することはありません。</p>
-                  <p>図解・確認クイズは、すべて本サイト向けに独自に制作したものです。内容の誤りや古くなった情報に気づいた場合は、お問い合わせを受けて随時見直し・修正します。</p>
+                  <p>本サイトのコンテンツは、統計検定の公式の出題範囲（試験要項）や、一般に流通している統計学の教科書・参考書を参照しつつ、高校生など初学者がつまずきやすい点を補う形で解説しています。他サイトの文章をそのまま転載することはありません。</p>
+                  <p>内容の誤りや古くなった情報に気づいた場合は、お問い合わせを受けて随時見直し・修正します。</p>
                 </section>
 
                 <section>
@@ -1281,7 +1173,7 @@ function App() {
             </motion.div>
           ) : view === 'guide' ? (
             <motion.div key="guide" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-              <ExamGuide />
+              <ExamGuide base={window.location.pathname.startsWith('/stats-g3/') ? '/stats-g3' : ''} />
             </motion.div>
           ) : view === 'usecase' ? (
             <motion.div key="usecase" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
@@ -1291,7 +1183,7 @@ function App() {
             <motion.div key="privacy" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
               <div className="privacy-page">
                 <h2>プライバシーポリシー</h2>
-                <p className="privacy-updated">最終更新：2025年4月</p>
+                <p className="privacy-updated">最終更新：{jaDate(PAGE_UPDATED.privacy)}</p>
 
                 <section>
                   <h3>1. サイトについて</h3>

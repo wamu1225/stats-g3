@@ -7,7 +7,9 @@ import { comprehensiveQuizQuestions } from '../src/data/comprehensiveQuiz';
 import { chapterNames } from '../src/data/chapters';
 import { buildUsecaseHtml } from '../src/data/usecaseGuide';
 import { glossary } from '../src/data/glossary';
-import { EXAM_CONFIG } from '../src/data/examConfig';
+import { FIGURES } from '../src/data/figures';
+import { buildExamGuideHtml } from '../src/data/examGuide';
+import { PAGE_UPDATED, jaDate } from '../src/data/pageInfo';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const INDEX_HTML_PATH = path.join(DIST_DIR, 'index.html');
@@ -28,7 +30,7 @@ function renderMath(formula: string, block: boolean): string {
 
 // [[...]]は図SVG埋め込み・term系マーカーのため除去。$$...$$/$...$はrenderMathでHTML化（escHtmlしない）。
 const inlineHtml = (raw: string): string => {
-  const s = raw.replace(/\[\[.*?\]\]/g, '').replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1');
+  const s = raw.replace(/\[\[.*?\]\]/g, '');
   const tokens = s.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+\$)/g);
   // 太字（**…**）は数式をまたぐことがあるため、トークンをまたいで開閉を持ち越す
   let bold = false;
@@ -39,7 +41,9 @@ const inlineHtml = (raw: string): string => {
       return escHtml(t)
         .split('**')
         .map((seg, i) => (i === 0 ? seg : (bold = !bold) ? '<strong>' + seg : '</strong>' + seg))
-        .join('');
+        .join('')
+        // [ラベル](URL) は App.tsx と同じくリンクにする（escHtml 済みなのでラベルとURLはそのまま使える）
+        .replace(/\[([^\]\n]+)\]\(([^)\n]+)\)/g, '<a href="$2" style="color:#2563eb">$1</a>');
     })
     .join('');
   return bold ? out + '</strong>' : out;
@@ -55,7 +59,7 @@ function mulberryRndG3(seed: number) {
   return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
 }
 function ciSvgG3(): string {
-  const muX = 176, n = 20, half = 30, top = 20, gap = 6.6;
+  const muX = 150, n = 20, half = 30, top = 28, gap = 6.6;
   const rnd = mulberryRndG3(13);
   const bars = Array.from({ length: n }, (_, i) => {
     let off = (rnd() - 0.5) * 52;
@@ -152,24 +156,6 @@ function deviationSvg(): string {
     <text x="${Xm}" y="17" text-anchor="middle" font-size="13" font-weight="700" fill="#64748b">平均10</text>${dots}
   </svg>`;
 }
-function skewmeanSvg(): string {
-  const x0 = 22, pw = 300, baseY = 84, top = 22;
-  const f = (t: number) => t * t * Math.exp(-1.1 * t);
-  const N = 80, tmax = 7;
-  const fs = Array.from({ length: N + 1 }, (_, k) => f((k / N) * tmax));
-  const mx = Math.max(...fs);
-  const X = (t: number) => x0 + (t / tmax) * pw;
-  const Y = (v: number) => baseY - (v / mx) * (baseY - top);
-  const pts = fs.map((v, k) => `${X((k / N) * tmax).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
-  const vline = (t: number, color: string, label: string, ly: number) => { const x = X(t); return `<g><line x1="${x}" y1="${ly + 4}" x2="${x}" y2="${baseY}" stroke="${color}" stroke-width="1.7" stroke-dasharray="3 2" /><text x="${x}" y="${ly}" text-anchor="middle" font-size="13" font-weight="700" fill="${color}">${label}</text></g>`; };
-  return `<svg viewBox="0 0 344 116" role="img" aria-label="右に歪んだ分布での最頻値・中央値・平均の位置関係" class="g3-fig-svg">
-    <polygon points="${X(0).toFixed(1)},${baseY} ${pts} ${X(tmax).toFixed(1)},${baseY}" fill="var(--primary)" fill-opacity="0.1" />
-    <polyline points="${pts}" fill="none" stroke="var(--primary)" stroke-width="2" />
-    <line x1="${x0}" y1="${baseY}" x2="${x0 + pw}" y2="${baseY}" stroke="#cbd5e1" stroke-width="1" />
-    ${vline(1.82, '#12864b', '最頻値', 16)}${vline(2.30, '#5b8def', '中央値', 34)}${vline(2.73, '#e0607e', '平均', 16)}
-    <text x="${x0 + pw}" y="103" text-anchor="end" font-size="13" fill="#64748b">値 →（右に長い裾）</text>
-  </svg>`;
-}
 function ogiveSvg(): string {
   const x0 = 46, y0 = 90, pw = 268, ph = 62;
   const X = (s: number) => x0 + ((s - 40) / 60) * pw;
@@ -214,31 +200,8 @@ function samplingSvgG3(): string {
   });
   return `<svg viewBox="0 0 328 140" role="img" aria-label="標本抽出法：単純無作為・層化・クラスターの違い" class="g3-fig-svg">${out}<text x="164" y="135" text-anchor="middle" font-size="12" fill="#64748b">濃い点＝標本に選ばれた個体</text></svg>`;
 }
-function timeseriesSvgG3(): string {
-  const N = 24, x0 = 30, y0 = 16, plotW = 288, plotH = 116;
-  const rnd = mulberryRndG3(7);
-  const raw: number[] = [];
-  for (let t = 0; t < N; t++) raw.push(1 + 0.05 * t + 0.6 * Math.sin((2 * Math.PI * t) / 12) + (rnd() - 0.5) * 0.7);
-  const half = 2;
-  const ma = raw.map((_, t) => { let s = 0, c = 0; for (let j = -half; j <= half; j++) { if (t + j >= 0 && t + j < N) { s += raw[t + j]; c++; } } return s / c; });
-  const all = raw.concat(ma), mn = Math.min(...all), mx = Math.max(...all);
-  const sx = (t: number) => x0 + (t / (N - 1)) * plotW;
-  const sy = (v: number) => y0 + plotH - ((v - mn) / (mx - mn)) * plotH;
-  const rawPoly = raw.map((v, t) => `${sx(t).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
-  const maPoly = ma.map((v, t) => `${sx(t).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
-  const dots = raw.map((v, t) => `<circle cx="${sx(t)}" cy="${sy(v)}" r="1.7" fill="#94a3b8" />`).join('');
-  return `<svg viewBox="0 0 328 220" role="img" aria-label="時系列：ぎざぎざの生データと、なめらかな移動平均のトレンド線" class="g3-fig-svg">
-    <line x1="${x0}" y1="${y0 + plotH}" x2="${x0 + plotW}" y2="${y0 + plotH}" stroke="#cbd5e1" stroke-width="1" />
-    <polyline points="${rawPoly}" fill="none" stroke="#94a3b8" stroke-width="1.3" />${dots}
-    <polyline points="${maPoly}" fill="none" stroke="var(--primary)" stroke-width="2.8" />
-    <line x1="${x0}" y1="${y0 + plotH + 20}" x2="${x0 + 18}" y2="${y0 + plotH + 20}" stroke="#94a3b8" stroke-width="1.3" />
-    <text x="${x0 + 22}" y="${y0 + plotH + 25}" font-size="13" fill="#64748b">生データ（ノイズ）</text>
-    <line x1="${x0}" y1="${y0 + plotH + 44}" x2="${x0 + 18}" y2="${y0 + plotH + 44}" stroke="var(--primary)" stroke-width="2.8" />
-    <text x="${x0 + 22}" y="${y0 + plotH + 49}" font-size="13" fill="var(--primary)">移動平均＝トレンド</text>
-  </svg>`;
-}
-
 const G3_FIGURES: Record<string, string> = {
+  ...FIGURES,
   'ci': `<figure class="g3-figure">${ciSvgG3()}<figcaption class="g3-fig-cap">「95%信頼区間」の正しい意味。同じ調査を何度も行うと、標本ごとに少しずつ違う区間ができる。このうち<strong>約95%が母平均 μ を含み、約5%（20回に1回ほど）は外す（赤）</strong>。だから「この1本の区間に μ が入る確率が95%」ではなく「この作り方をくり返すと95%の区間が μ を含む」が正確な言い方。</figcaption></figure>`,
   'rejection': `<figure class="g3-figure">${rejectionSvg()}<figcaption class="g3-fig-cap">有意水準5%の両側検定のイメージ。分布の両裾にある赤い部分が<strong>棄却域</strong>（各2.5%）。検定統計量がこの赤い領域に入るほど「偶然では起こりにくい」ので、帰無仮説 H₀ を棄却する。中央の広い部分（採択域）に入れば「偶然の範囲」として H₀ を棄却しない。臨界値がその境目。</figcaption></figure>`,
   'graphtypes': `<figure class="g3-figure">${graphtypesSvg()}<figcaption class="g3-fig-cap">グラフは「何を伝えたいか」で選ぶ。<strong>棒グラフ</strong>は量の大小をくらべる、<strong>円グラフ</strong>は全体に占める割合（構成比）、<strong>折れ線</strong>は時間による変化やトレンド、<strong>散布図</strong>は2つの量の関係を見るのに向く。目的に合わないグラフを選ぶと誤解のもとになる。</figcaption></figure>`,
@@ -254,10 +217,8 @@ const G3_FIGURES: Record<string, string> = {
   </svg><figcaption class="g3-fig-cap">箱ひげ図の読み方。箱の左端が Q₁、右端が Q₃ で、箱の長さが四分位範囲 IQR ＝ Q₃−Q₁（中央50%の散らばり）。箱の中の線が中央値。ひげは外れ値を除いた最小値・最大値まで伸び、その外側の点（赤）が外れ値。平均と標準偏差では見えない「分布の形・外れ値」が一目でわかる。</figcaption></figure>`,
   'histshapes': `<figure class="g3-figure">${histshapesSvg()}<figcaption class="g3-fig-cap">ヒストグラムの形で分布の性質が読める。<strong>左右対称</strong>は平均付近に集中（標準的）。<strong>右歪み</strong>は少数の大きな値が裾を引く（年収など）。<strong>左歪み</strong>はその逆（簡単な試験）。<strong>双峰型</strong>は山が2つ＝別グループ（男女など）が混ざっているサイン。</figcaption></figure>`,
   'deviation': `<figure class="g3-figure">${deviationSvg()}<figcaption class="g3-fig-cap">各データと平均10との差が<strong>偏差</strong>（点の上の数）。平均より小さい側が負・大きい側が正で、左右にちょうど打ち消し合うため<strong>偏差の合計は0</strong>になる。だから二乗してから平均する——それが分散。</figcaption></figure>`,
-  'skewmean': `<figure class="g3-figure">${skewmeanSvg()}<figcaption class="g3-fig-cap">右に歪んだ分布（少数の大きな値が右の裾を作る）では、山の頂上が<strong>最頻値</strong>、真ん中が<strong>中央値</strong>、裾に引っぱられて右に寄るのが<strong>平均</strong>。この順で「最頻値 ≤ 中央値 ≤ 平均」になる。左右対称の分布なら三つは同じ位置に重なる。</figcaption></figure>`,
   'ogive': `<figure class="g3-figure">${ogiveSvg()}<figcaption class="g3-fig-cap">累積相対度数グラフ（オージャイブ）。横軸は点数（階級の上限）、縦軸はそこまでに全体の何割が入るか。<strong>縦軸の 0.5 から水平にたどり、曲線と交わった点の横軸が中央値</strong>（この例では約66点）。「70点以下は何％か」なども曲線から直接読み取れる。</figcaption></figure>`,
   'sampling': `<figure class="g3-figure">${samplingSvgG3()}<figcaption class="g3-fig-cap"><strong>単純無作為抽出</strong>は母集団全体から等確率でばらばらに選ぶ。<strong>層化抽出</strong>は似た者どうしの層（例：年代）に分けて各層から選び、偏りを抑える。<strong>クラスター抽出</strong>は集団（例：学校・地区）に分け、選んだ集団を丸ごと調べる（コストは低いが精度は下がりやすい）。</figcaption></figure>`,
-  'timeseries': `<figure class="g3-figure">${timeseriesSvgG3()}<figcaption class="g3-fig-cap">生データ（灰）は短期のノイズで上下にぎざぎざ揺れて、長期の傾向が見えにくい。各点を「前後数点の平均」に置きかえる移動平均（色つき）を取ると、ノイズが打ち消し合ってなめらかになり、右肩上がりのトレンドがはっきり見える。</figcaption></figure>`,
   'venn': `<figure class="g3-figure"><svg viewBox="0 0 320 172" role="img" aria-label="加法定理のベン図：A∪B は A と B を足して重なり A∩B を引く" class="g3-fig-svg">
     <circle cx="124" cy="84" r="62" fill="var(--primary)" fill-opacity="0.16" stroke="var(--primary)" stroke-width="1.8" /><circle cx="196" cy="84" r="62" fill="#f59e0b" fill-opacity="0.14" stroke="#d97706" stroke-width="1.8" />
     <text x="86" y="62" text-anchor="middle" font-size="17" font-weight="800" fill="var(--primary)">A</text><text x="234" y="62" text-anchor="middle" font-size="17" font-weight="800" fill="#b45309">B</text>
@@ -307,6 +268,8 @@ function mdToHtml(content: string): string {
     const t = lines[i].trim();
     const figKeyG3 = t.match(/^\[\[([a-z0-9-]+)\]\]$/);
     if (figKeyG3 && G3_FIGURES[figKeyG3[1]]) { out.push(G3_FIGURES[figKeyG3[1]]); i++; continue; }
+    // 操作図は静的HTMLでは動かないため、同じ内容の静止図がある ci だけ差し替えて出す
+    if (t === '[[interactive:ci]]') { out.push(G3_FIGURES['ci']); i++; continue; }
     if (t === '' || /^\[\[.*?\]\]$/.test(t)) { i++; continue; }
     if (/^---+$/.test(t)) { out.push('<hr style="border:0;border-top:1px solid #ddd;margin:18px 0">'); i++; continue; }
     if (t.startsWith('#### ')) { out.push(`<h4 style="font-size:1rem;margin:16px 0 6px">${inlineHtml(stripLeadingMarker(t.slice(5)))}</h4>`); i++; continue; }
@@ -320,7 +283,7 @@ function mdToHtml(content: string): string {
       if (parsed.length) {
         const [head, ...body] = parsed;
         const th = head.map((c) => `<th style="text-align:left;padding:6px 10px;background:#eff6ff;border-bottom:2px solid #bfdbfe">${inlineHtml(c)}</th>`).join('');
-        const trs = body.map((cells) => '<tr>' + cells.map((c) => `<td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top">${inlineHtml(c)}</td>`).join('') + '</tr>').join('');
+        const trs = body.map((cells) => '<tr>' + cells.map((c) => `<td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top${c.length <= 4 ? ';white-space:nowrap' : ''}">${inlineHtml(c)}</td>`).join('') + '</tr>').join('');
         out.push(`<div style="overflow-x:auto;margin:14px 0"><table style="border-collapse:collapse;width:100%;font-size:0.92rem"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table></div>`);
       }
       continue;
@@ -374,8 +337,8 @@ ${moduleListHtml}
   </ul>
   <nav style="margin-top:32px;border-top:1px solid #ddd;padding-top:16px;display:flex;gap:16px;flex-wrap:wrap">
     <a href="/stats-g3/glossary/" style="color:#2563eb">用語集</a>
-    <a href="/stats-g3/cheatsheet/" style="color:#2563eb">公式集</a>
-    <a href="/stats-g3/guide/" style="color:#2563eb">試験ガイド</a>
+    <a href="/stats-g3/guide/" style="color:#2563eb">試験ガイドと公式集</a>
+    <a href="/stats-g3/randomquiz/" style="color:#2563eb">全範囲クイズ</a>
     <a href="/stats-g3/usecase/" style="color:#2563eb">統計手法の使い分けガイド</a>
     <a href="/stats-g3/about/" style="color:#2563eb">サイトについて</a>
     <a href="/stats-g3/privacy/" style="color:#2563eb;font-size:0.85rem">プライバシーポリシー</a>
@@ -431,7 +394,7 @@ for (const mod of modules) {
   const quizSnippetHtml = `<section style="margin-top:28px">
   <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:12px;color:#1e3a5f">確認クイズ（抜粋）</h2>
   ${quizSnippet}
-  <p style="margin-top:12px;font-size:0.9rem;color:#555">全10問のクイズはサイトのインタラクティブ版でお試しください。</p>
+  <p style="margin-top:12px;font-size:0.9rem;color:#555">このモジュールのクイズは全${mod.quiz.length}問です。</p>
 </section>`;
 
   let modHtml = subDirTemplateHtml
@@ -449,6 +412,11 @@ for (const mod of modules) {
   <h1 style="font-size:1.6rem;font-weight:700;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-bottom:12px">${mod.title}</h1>
   <p style="color:#555;margin-bottom:20px;font-size:1.05rem">${mod.description}</p>
   <div style="color:#333">${seoText}</div>
+  <div class="page-sources">
+    <p class="page-updated">最終更新：${jaDate(mod.updatedAt)}</p>
+    <p class="page-sources-title">出典</p>
+    <ul>${mod.sources.map((src) => `<li><a href="${escHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escHtml(src.label)}</a>：${escHtml(src.note)}</li>`).join('')}</ul>
+  </div>
   ${quizSnippetHtml}
   <nav style="margin-top:32px;border-top:1px solid #ddd;padding-top:16px">
     <a href="/stats-g3/" style="color:#2563eb;text-decoration:none">← ホームへ戻る</a>
@@ -485,7 +453,7 @@ for (const mod of modules) {
   generatedCount++;
 }
 
-const glossaryTermsHtml = Object.values(glossary).slice(0, 30).map((t: { term: string; level: string; explanation: string }) =>
+const glossaryTermsHtml = Object.values(glossary).map((t: { term: string; level: string; explanation: string }) =>
   `<div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #eee">
     <strong style="font-size:1rem;color:#1e3a5f">${inlineHtml(t.term)}</strong>
     <span style="display:inline-block;font-size:0.75rem;color:#fff;background:${t.level === '基礎' ? '#16a34a' : t.level === '中級' ? '#2563eb' : '#9333ea'};padding:1px 6px;border-radius:4px;margin-left:8px">${t.level}</span>
@@ -496,103 +464,21 @@ const glossaryTermsHtml = Object.values(glossary).slice(0, 30).map((t: { term: s
 const staticPageContents: Record<string, { title: string; description: string; bodyHtml: string }> = {
   glossary: {
     title: '用語集',
-    description: '統計の用語を一覧で解説。標本・P値・中心極限定理・有意水準など3級で出会う用語と、最尤推定法・AICなど3級より先の用語を載せています。',
+    description: `統計の用語を一覧で解説。標本、四分位範囲、二項分布、P値、有意水準など、統計検定3級で出会う用語を${Object.keys(glossary).length}語載せています。`,
     bodyHtml: `<div style="background:#eff6ff;border-bottom:1px solid #bfdbfe;padding:10px 16px;font-size:0.88rem;text-align:center;margin-bottom:16px;border-radius:6px;max-width:860px;margin-left:auto;margin-right:auto"><a href="https://study-apps.com/" style="color:#1e3a8a;text-decoration:none;font-weight:600">← study-apps.com 学習サイト集トップへ</a></div><article id="static-fallback" style="font-family:sans-serif;line-height:1.7;max-width:860px;margin:0 auto;padding:24px 16px">
   <nav style="margin-bottom:16px"><a href="/stats-g3/" style="color:#2563eb;text-decoration:none">← ホームへ戻る</a></nav>
   <h1 style="font-size:1.6rem;font-weight:700;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-bottom:20px">用語集</h1>
-  <p style="color:#555;margin-bottom:24px">統計の用語を一覧で解説します。標本・P値・中心極限定理・有意水準など3級で出会う用語と、最尤推定法・AICなど3級より先の用語を載せています。</p>
+  <p style="color:#555;margin-bottom:24px">統計の用語を一覧で解説します。標本、四分位範囲、二項分布、P値、有意水準など、統計検定3級で出会う用語を${Object.keys(glossary).length}語載せています。</p>
 ${glossaryTermsHtml}
 </article>`
   },
-  cheatsheet: {
-    title: '公式集',
-    description: '統計検定3級の重要公式を一覧にまとめました。平均・分散・標準偏差・確率分布・推定・検定・回帰分析の公式をすばやく確認できます。',
-    bodyHtml: `<div style="background:#eff6ff;border-bottom:1px solid #bfdbfe;padding:10px 16px;font-size:0.88rem;text-align:center;margin-bottom:16px;border-radius:6px;max-width:860px;margin-left:auto;margin-right:auto"><a href="https://study-apps.com/" style="color:#1e3a8a;text-decoration:none;font-weight:600">← study-apps.com 学習サイト集トップへ</a></div><article id="static-fallback" style="font-family:sans-serif;line-height:1.7;max-width:860px;margin:0 auto;padding:24px 16px">
-  <nav style="margin-bottom:16px"><a href="/stats-g3/" style="color:#2563eb;text-decoration:none">← ホームへ戻る</a></nav>
-  <h1 style="font-size:1.6rem;font-weight:700;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-bottom:20px">公式集</h1>
-  <p style="color:#555;margin-bottom:24px">統計検定3級の重要公式を分野別にまとめています。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">平均・分散・標準偏差</h2>
-  <p style="color:#444">平均（算術平均）はデータの合計をデータ数で割った値。分散はデータの散らばりを表し、標準偏差は分散の正の平方根です。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">確率の基本ルール</h2>
-  <p style="color:#444">和の法則：P(AまたはB) = P(A) + P(B) − P(AかつB)。積の法則（独立な場合）：P(AかつB) = P(A) × P(B)。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">二項分布</h2>
-  <p style="color:#444">試行回数n、成功確率pのとき、成功回数Xは二項分布B(n,p)に従います。期待値はnp、分散はnp(1−p)です。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">正規分布・標準化</h2>
-  <p style="color:#444">正規分布N(μ,σ²)において、標準化変量Z=(X−μ)/σは標準正規分布N(0,1)に従います。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">信頼区間（母平均）</h2>
-  <p style="color:#444">標本平均から母平均の95%信頼区間：標本平均 ± 1.96 × (母標準偏差 / √n)。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">相関係数</h2>
-  <p style="color:#444">相関係数rは−1から1の値をとり、1に近いほど正の相関、−1に近いほど負の相関が強いことを示します。</p>
-  <p style="margin-top:24px"><a href="/stats-g3/" style="color:#2563eb">← ホームへ戻る</a></p>
-</article>`
-  },
   guide: {
-    title: '試験ガイド',
-    description: '統計検定3級の試験概要・出題範囲・学習の進め方を解説。合格基準・試験時間・推奨学習時間など受験に必要な情報をまとめました。',
+    title: '試験ガイドと公式集',
+    description: '統計検定3級の試験形式、合格率の推移、出題範囲と解説の対応表、電卓だけで標準偏差を出す手順と、分野別の公式一覧です。',
     bodyHtml: `<div style="background:#eff6ff;border-bottom:1px solid #bfdbfe;padding:10px 16px;font-size:0.88rem;text-align:center;margin-bottom:16px;border-radius:6px;max-width:860px;margin-left:auto;margin-right:auto"><a href="https://study-apps.com/" style="color:#1e3a8a;text-decoration:none;font-weight:600">← study-apps.com 学習サイト集トップへ</a></div><article id="static-fallback" style="font-family:sans-serif;line-height:1.7;max-width:860px;margin:0 auto;padding:24px 16px">
   <nav style="margin-bottom:16px"><a href="/stats-g3/" style="color:#2563eb;text-decoration:none">← ホームへ戻る</a></nav>
-  <h1 style="font-size:1.6rem;font-weight:700;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-bottom:20px">試験ガイド</h1>
-  <p style="color:#555;margin-bottom:24px">統計検定3級の試験概要・学習戦略・推奨リソースをまとめています。</p>
-
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 10px">試験の概要</h2>
-  <table style="width:100%;border-collapse:collapse;font-size:0.9rem;margin-bottom:12px">
-    <tbody>
-      <tr style="border-bottom:1px solid #eee"><td style="padding:6px 0;color:#64748b">実施方式</td><td style="padding:6px 0;text-align:right;font-weight:600">CBT（Computer Based Testing）— 全国のテストセンターで通年受験可</td></tr>
-      <tr style="border-bottom:1px solid #eee"><td style="padding:6px 0;color:#64748b">出題形式</td><td style="padding:6px 0;text-align:right;font-weight:600">4〜5肢選択式（コンピュータ画面上で解答）</td></tr>
-      <tr style="border-bottom:1px solid #eee"><td style="padding:6px 0;color:#64748b">問題数 / 試験時間</td><td style="padding:6px 0;text-align:right;font-weight:600">${EXAM_CONFIG.questionCount} / ${EXAM_CONFIG.duration}分（1問あたり約2分）</td></tr>
-      <tr style="border-bottom:1px solid #eee"><td style="padding:6px 0;color:#64748b">合格基準</td><td style="padding:6px 0;text-align:right;font-weight:600">${EXAM_CONFIG.passingScoreLabel}</td></tr>
-      <tr style="border-bottom:1px solid #eee"><td style="padding:6px 0;color:#64748b">受験料</td><td style="padding:6px 0;text-align:right;font-weight:600">一般 6,000円 / 学割 4,000円（税込、2026年12月時点）</td></tr>
-      <tr style="border-bottom:1px solid #eee"><td style="padding:6px 0;color:#64748b">電卓</td><td style="padding:6px 0;text-align:right;font-weight:600">持ち込み可（四則演算・百分率・平方根が計算できる一般電卓か事務用電卓を1台まで。関数電卓は不可）</td></tr>
-      <tr><td style="padding:6px 0;color:#64748b">再受験</td><td style="padding:6px 0;text-align:right;font-weight:600">前回の試験終了から7日（168時間）以上あければ可</td></tr>
-    </tbody>
-  </table>
-  <p style="color:#166534;background:#f0fdf4;border-radius:8px;padding:10px 12px;font-size:0.88rem">3級は「統計リテラシーの入口」を問う試験。公式の丸暗記より、<strong>「なぜその数値が使われるのか」という概念の理解</strong>が合格への近道です。</p>
-  <p style="font-size:0.8rem;color:#94a3b8">※ 受験料・試験形式は変更される場合があります。最新情報は<a href="https://www.toukei-kentei.jp/grade/grade3/" target="_blank" rel="noopener noreferrer" style="color:#2563eb">統計検定公式サイトの3級の頁</a>でご確認ください。</p>
-
-  <h2 style="font-size:1.2rem;font-weight:700;margin:24px 0 10px">必要な学習時間の目安</h2>
-  <p style="color:#444"><strong>完全初学者（文系・数学未履修）</strong>：30〜60時間（1〜2ヶ月）。中学・高校数学の復習も含む。</p>
-  <p style="color:#444"><strong>高校数学既習者</strong>：15〜30時間（2〜4週間）。「データの分析」を理解済みの場合。</p>
-  <p style="color:#444"><strong>理系・統計実務経験者</strong>：5〜15時間（1週間程度）。用語の厳密な定義確認と電卓操作が中心。</p>
-  <p style="color:#64748b;font-size:0.88rem">※ 平日30〜60分・休日2時間のペースで1〜2ヶ月が標準的。短期集中（1日6時間×5日）でも合格ラインに到達可能ですが、定着度を考えると継続学習が推奨です。</p>
-
-  <h2 style="font-size:1.2rem;font-weight:700;margin:24px 0 10px">4段階の学習フェーズ</h2>
-  <p style="color:#444"><strong>①全体像の把握（鳥瞰）</strong>：まず公式テキストや統計WEBを、計算を飛ばして1周通読する。「統計学で何ができるのか」というビッグピクチャーを掴むことに注力。細かな公式の暗記はこの段階では不要。</p>
-  <p style="color:#444"><strong>②現状診断（過去問演習）</strong>：早い段階で過去問を1回分解いて、今の実力と弱点を把握する。CBT特有の「画面で問題を読みながら、手元の紙で計算する」リズムを体感しておくことが重要。</p>
-  <p style="color:#444"><strong>③弱点補強と概念の深化</strong>：過去問で間違えた箇所を重点的に再学習。「標準偏差は何を意味するのか」「相関係数が0でも関係がないわけではない」など、数式を言葉で説明できるレベルまで深める。</p>
-  <p style="color:#444"><strong>④アウトプットの高速化</strong>：公式問題集を繰り返し演習して、1問2分以内で解けるスピードを身につける。電卓のメモリ機能も反射的に使えるよう練習しておく。時間不足が最大の敵。</p>
-
-  <h2 style="font-size:1.2rem;font-weight:700;margin:24px 0 10px">推奨書籍</h2>
-  <p style="color:#444"><strong>改訂版 統計検定3級対応 データの分析</strong>★★★★★必須：公式テキスト。試験範囲を網羅。辞書的に使うのが◎。まず通読して全体像を掴む。</p>
-  <p style="color:#444"><strong>統計検定3級・4級 公式問題集（CBT対応版）</strong>★★★★★必須：唯一の公式問題集。解説が試験の「読み方」を教えてくれる。3周が目安。</p>
-  <p style="color:#444"><strong>マンガでわかる統計学</strong>★★★★☆入門：概念の直感的理解に最適。数式への抵抗感がある人の入口として有効。挫折防止に。</p>
-
-  <h2 style="font-size:1.2rem;font-weight:700;margin:24px 0 10px">おすすめリソース</h2>
-  <p style="color:#444"><strong>統計WEB「統計学の時間」（BC Learning）</strong>：初学者のための定番サイト。ステップ形式で3級の全範囲をわかりやすく解説。「聖書」と呼ぶ受験生も多い。</p>
-  <p style="color:#444"><strong>Udemy「統計学入門コース」</strong>：約5.5時間の視聴で3級に必要な統計学を体系的にインプットできる。耳と目で学べるため、テキストが苦手な人に特に有効。</p>
-  <p style="color:#444"><strong>オモワカ統計 / データサイエンスLab.</strong>（YouTube）：電卓の操作テクニックや、3級の要点を解説。隙間時間の活用に最適。</p>
-  <p style="color:#444"><strong>生成AI（ChatGPT / Claude）</strong>：「中学生でもわかるように数式なしで説明して」と依頼すると抽象的な概念の理解が加速。24時間対応の個別指導として活用できる。</p>
-
-  <h2 style="font-size:1.2rem;font-weight:700;margin:24px 0 10px">重要出題分野</h2>
-  <p style="color:#444"><strong>［最重要］グラフの読み取りと統計量の計算</strong>：ヒストグラム・箱ひげ図・散布図の読み取り、平均・標準偏差・四分位範囲の計算。毎回必ず出題される基礎中の基礎。</p>
-  <p style="color:#444"><strong>［最重要］確率の計算</strong>：加法定理・条件付き確率・独立性・組合せの計算。素直な計算問題が多く確実に得点したいエリア。</p>
-  <p style="color:#444"><strong>［重要］正規分布・標準化</strong>：Z = (X−μ)/σ の計算と標準正規分布表の読み取り。「μ±σの範囲に約68%」などの経験則も問われる。</p>
-  <p style="color:#444"><strong>［重要］データの尺度と変数の種類</strong>：名義・順序・間隔・比例尺度の区分。それぞれの尺度で使える統計量（代表値・散布度）の適切な選択。</p>
-  <p style="color:#444"><strong>［重要］相関係数と回帰直線</strong>：相関係数 r の値域・性質・因果との区別、回帰係数の解釈と予測計算。擬似相関・外挿の危険性も押さえておきます。</p>
-  <p style="color:#444"><strong>［標準］時系列データと指数</strong>：4変動成分（趨勢・循環・季節・不規則）の識別と移動平均の計算。指数の読み方。</p>
-
-  <h2 style="font-size:1.2rem;font-weight:700;margin:24px 0 10px">本番に向けた実践アドバイス</h2>
-  <p style="color:#444"><strong>1問2分のペース配分</strong>：60分・30問で1問平均2分。グラフ読み取りや定義問題など計算不要な問題を素早く片付け、計算問題に時間を残す。詰まったらフラグを付けて次へ進む。</p>
-  <p style="color:#444"><strong>電卓のメモリ機能を練習する</strong>：M+で偏差の二乗を加算し、MRで合計を呼び出すと分散の計算が大幅に速くなる。MCでリセットを忘れずに。本番前に必ず操作練習をしておく。</p>
-  <p style="color:#444"><strong>CBTの画面操作に慣れる</strong>：問題は画面に出ますが、統計数値表は紙で配られ、試験後に回収されます。計算用紙も会場で配られるので、画面と手元の数表、計算用紙を行き来しながら解く練習をしておきます。</p>
-  <p style="color:#444"><strong>用語の定義を正確に覚える</strong>：「信頼区間は母平均が含まれる確率ではない」「排反と独立は別の概念」など、紛らわしい定義の引っかけ問題が多い。言葉の意味を正確に押さえておく。</p>
-  <p style="color:#444"><strong>CBT会場の環境に動じない準備をする</strong>：テストセンターは様々な試験の受験者が混在するマルチ会場。他の受験者の入退室やキーボード操作音が気になることがある。日常の学習を静かすぎる環境だけで行わず、ある程度の雑音下でも集中する練習をしておくと本番に強くなる。</p>
-  <p style="color:#166534;background:#f0fdf4;border-radius:8px;padding:10px 12px;font-size:0.88rem">このサイトの学習リファレンスは、3級の試験範囲に沿って構成されています。各モジュールの理解度チェックで定着を確認しながら進めましょう。</p>
-
-  <h2 style="font-size:1.2rem;font-weight:700;margin:24px 0 10px">合格後の展望</h2>
-  <p style="color:#444"><strong>2級へのステップアップ</strong>：3級合格後は速やかに2級への挑戦を検討したい。2級では、3級で学んだ「記述統計」を土台として、母集団のパラメータを標本から推論する「推測統計（仮説検定・区間推定）」が本格的に導入される。3級の内容を「他者に教えられるレベル」まで理解していれば、2級の学習効率は飛躍的に高まる。</p>
-  <p style="color:#444"><strong>実務への応用と意思決定の質的向上</strong>：統計学の真価は検定合格そのものではなく、実社会の不確実な事象を「確率と統計」というレンズを通してクリアにすることにある。標準偏差や相関係数の概念を売上分析や顧客行動の把握に適用し、エビデンスに基づく提案（Evidence-Based Management）を実践することが資格取得の真の目的である。</p>
-
-  <p style="margin-top:16px"><a href="/stats-g3/" style="color:#2563eb">← ホームへ戻る</a></p>
+  ${buildExamGuideHtml('/stats-g3', (f) => renderMath(f, false))}
+  <p style="margin-top:24px"><a href="/stats-g3/" style="color:#2563eb">← ホームへ戻る</a></p>
 </article>`
   },
   usecase: {
@@ -615,15 +501,16 @@ ${glossaryTermsHtml}
   <section style="margin-bottom:24px">
     <h2 style="font-size:1.2rem;font-weight:700;margin-bottom:8px">コンテンツ構成</h2>
     <ul style="color:#444;padding-left:20px">
-      <li><strong>学習モジュール</strong>：データの整理・確率・確率分布・推定・検定・回帰分析など</li>
-      <li><strong>用語集</strong>：3級で出会う用語と、より先の用語の解説</li>
-      <li><strong>公式集</strong>：重要公式の一覧</li>
-      <li><strong>確認クイズ</strong>：各モジュールの理解度確認</li>
+      <li><strong>学習モジュール（全${new Set(modules.map((m) => m.chapter)).size}章、${modules.length}モジュール）</strong>：データの記述、確率の基礎、確率分布、統計的推測、回帰分析</li>
+      <li><strong>用語集</strong>：3級で出会う用語${Object.keys(glossary).length}語の解説</li>
+      <li><strong>試験ガイドと公式集</strong>：試験の形式、出題範囲と解説の対応、公式の一覧</li>
+      <li><strong>確認クイズと全範囲クイズ</strong>：モジュールごとのクイズと、全モジュールから出題する${comprehensiveQuizQuestions.length}問</li>
+      <li><strong>使い分けガイド</strong>：目的から手法を選ぶ早見表</li>
     </ul>
   </section>
   <section style="margin-bottom:24px">
     <h2 style="font-size:1.2rem;font-weight:700;margin-bottom:8px">編集・制作方針</h2>
-    <p style="color:#444">本サイトのコンテンツは、統計検定の公式の出題範囲や一般に流通している統計学の教科書・参考書を参照しつつ、運営者が内容を一から再構成し、高校生など初学者がつまずきやすい点を補う形で独自に解説しています。他サイトの文章をそのまま転載することはありません。図解・確認クイズはすべて本サイト向けに独自に制作したものです。内容の誤りや古くなった情報に気づいた場合は、お問い合わせを受けて随時見直し・修正します。</p>
+    <p style="color:#444">本サイトのコンテンツは、統計検定の公式の出題範囲や一般に流通している統計学の教科書・参考書を参照しつつ、高校生など初学者がつまずきやすい点を補う形で解説しています。他サイトの文章をそのまま転載することはありません。内容の誤りや古くなった情報に気づいた場合は、お問い合わせを受けて随時見直し・修正します。</p>
   </section>
 
   <section style="margin-bottom:24px">
@@ -662,7 +549,7 @@ ${glossaryTermsHtml}
     bodyHtml: `<div style="background:#eff6ff;border-bottom:1px solid #bfdbfe;padding:10px 16px;font-size:0.88rem;text-align:center;margin-bottom:16px;border-radius:6px;max-width:860px;margin-left:auto;margin-right:auto"><a href="https://study-apps.com/" style="color:#1e3a8a;text-decoration:none;font-weight:600">← study-apps.com 学習サイト集トップへ</a></div><article id="static-fallback" style="font-family:sans-serif;line-height:1.7;max-width:860px;margin:0 auto;padding:24px 16px">
   <nav style="margin-bottom:16px"><a href="/stats-g3/" style="color:#2563eb;text-decoration:none">← ホームへ戻る</a></nav>
   <h1 style="font-size:1.6rem;font-weight:700;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-bottom:8px">プライバシーポリシー</h1>
-  <p style="color:#888;font-size:0.9rem;margin-bottom:24px">最終更新：2025年4月</p>
+  <p style="color:#888;font-size:0.9rem;margin-bottom:24px">最終更新：${jaDate(PAGE_UPDATED.privacy)}</p>
   <section style="margin-bottom:24px">
     <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:8px">1. サイトについて</h2>
     <p style="color:#444">本サイト「統計検定 3級 学習リファレンス」は、統計検定3級の学習を支援することを目的とした個人運営のサイトです。</p>
@@ -740,23 +627,43 @@ for (const [page, config] of Object.entries(staticPageContents)) {
   generatedCount++;
 }
 
+// ── 旧 /cheatsheet/ の転送頁 ──────────────────────────
+// 公式集は試験ガイドへまとめた（2026-12-26）。sitemap には入れない。
+const redirectTo = '/stats-g3/guide/#formulas';
+fs.mkdirSync(path.join(DIST_DIR, 'cheatsheet'), { recursive: true });
+fs.writeFileSync(path.join(DIST_DIR, 'cheatsheet', 'index.html'), `<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公式集は試験ガイドの頁に移りました | 統計検定 3級 学習リファレンス</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="${BASE_URL}/guide/">
+<meta http-equiv="refresh" content="0; url=${redirectTo}">
+</head>
+<body>
+<p>公式集は<a href="${redirectTo}">試験ガイドと公式集の頁</a>に移りました。</p>
+</body>
+</html>
+`);
+
 // ── sitemap.xml の生成 ──────────────────────────────
-// lastmod はページ単位の実更新日（O-2-27）。モジュールは既存の m.updatedAt をそのまま使う。
-const today = new Date().toISOString().split('T')[0];
+// lastmod はページ単位の実更新日（O-2-27）。モジュールは m.updatedAt、それ以外は pageInfo.ts の日付を使う。
 
 const moduleUrls = modules.map(m =>
   `  <url>\n    <loc>${BASE_URL}/${m.id}/</loc>\n    <lastmod>${m.updatedAt}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>`
 ).join('\n');
 
-const staticUrls = ['glossary', 'cheatsheet', 'guide', 'usecase', 'about', 'privacy'].map(p =>
-  `  <url>\n    <loc>${BASE_URL}/${p}/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.6</priority>\n  </url>`
+const STATIC_PAGES = ['glossary', 'guide', 'usecase', 'about', 'privacy'] as const;
+const staticUrls = STATIC_PAGES.map(p =>
+  `  <url>\n    <loc>${BASE_URL}/${p}/</loc>\n    <lastmod>${PAGE_UPDATED[p]}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.6</priority>\n  </url>`
 ).join('\n');
 
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>${BASE_URL}/</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${PAGE_UPDATED.home}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -767,7 +674,7 @@ ${staticUrls}
 fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml);
 
 console.log(`✅ Generated ${generatedCount} static HTML files successfully!`);
-console.log(`✅ Generated sitemap.xml with ${modules.length + 6} URLs.`);
+console.log(`✅ Generated sitemap.xml with ${modules.length + STATIC_PAGES.length + 1} URLs.`);
 
 // ── OGP Image Generation ─────────────────────────
 const ogpSvg = `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">

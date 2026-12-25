@@ -1109,3 +1109,33 @@ a.nav-tab, a.btn-back, a.btn, a.btn-link, a.footer-link { line-height: normal; }
 
 /* 回答後に色地になった選択肢では、段落の文字もボタンの白に合わせる（2026-12-25 監督：コントラスト 2.95〜3.25 だった） */
 .quiz-options button .content-p { color: inherit; }
+
+/* 各頁の更新日と出典 */
+.page-sources {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: #475569;
+}
+.page-sources p { margin: 0; }
+.page-sources .page-sources-title { margin-top: 0.5rem; font-weight: 700; }
+.page-sources ul { margin: 0.25rem 0 0; padding-left: 1.2rem; }
+.page-sources a { color: #2563eb; overflow-wrap: anywhere; }
+
+/* 試験ガイドと公式集（描画後と静的HTMLで共通） */
+.exam-guide { line-height: 1.8; }
+.exam-guide a { color: #2563eb; }
+.exam-guide p { margin: 0.6rem 0; }
+.eg-h1 { font-size: 1.4rem; font-weight: 800; margin: 0 0 0.5rem; }
+.eg-h2 { font-size: 1.15rem; font-weight: 800; margin: 2rem 0 0.5rem; padding-left: 0.6rem; border-left: 4px solid var(--primary); scroll-margin-top: 1rem; }
+.eg-h3 { font-size: 1rem; font-weight: 800; margin: 1.25rem 0 0.5rem; }
+.eg-h4 { font-size: 0.95rem; font-weight: 800; margin: 0 0 0.75rem; }
+.eg-scroll { overflow-x: auto; margin: 0.75rem 0; }
+.eg-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; line-height: 1.6; }
+.eg-table th, .eg-table td { padding: 7px 9px; border: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+.eg-table th { background: var(--primary); color: #fff; }
+
+/* 本文中のリンク */
+.content-body a:not(.btn) { color: #2563eb; }
