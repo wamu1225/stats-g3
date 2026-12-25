@@ -19,7 +19,7 @@ const symbolGuide: Record<string, { label: string; desc: string }> = {
   'e': { label: 'e (ネイピア数)', desc: '自然対数の底。' },
   'x': { label: 'x (エックス)', desc: '観測値。' },
   'n': { label: 'n', desc: 'データの個数。' },
-  '\\beta': { label: 'β (ベータ)', desc: '回帰係数。影響の強さ。' },
+  '\\beta': { label: 'β (ベータ)', desc: '回帰直線の切片と傾き。' },
   '\\epsilon': { label: 'ε (イプシロン)', desc: '誤差項。' }
 };
 
