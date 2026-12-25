@@ -1139,3 +1139,8 @@ a.nav-tab, a.btn-back, a.btn, a.btn-link, a.footer-link { line-height: normal; }
 
 /* 本文中のリンク */
 .content-body a:not(.btn) { color: #2563eb; }
+
+.btn-link p,
+.btn-link div {
+  margin: 0;
+}

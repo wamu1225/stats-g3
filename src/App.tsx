@@ -1265,7 +1265,7 @@ function App() {
                                   const el = document.getElementById(`glossary-${rtId}`);
                                   el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                                 }}>
-                                  {glossary[rtId].term} <ArrowRight size={12} />
+                                  {parseContent(glossary[rtId].term)} <ArrowRight size={12} />
                                 </button>
                               ))}
                             </div>
