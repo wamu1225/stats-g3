@@ -2,18 +2,18 @@
 // viewBox の幅は 320。390px の画面で文字が 11px を下回らないよう、文字は 12.5 以上にする。
 // 数値の出典は各モジュールの sources（modules.ts）に書く。
 
-const INK = '#334155';
-const SUB = '#64748b';
-const GRID = '#e2e8f0';
-const RED = '#b91c1c';
-const MAIN = 'var(--primary)';
+export const INK = '#334155';
+export const SUB = '#64748b';
+export const GRID = '#e2e8f0';
+export const RED = '#b91c1c';
+export const MAIN = 'var(--primary)';
 
-const n1 = (v: number) => v.toFixed(1);
-const text = (x: number, y: number, s: string, o: { a?: string; c?: string; b?: boolean; z?: number } = {}) =>
+export const n1 = (v: number) => v.toFixed(1);
+export const text = (x: number, y: number, s: string, o: { a?: string; c?: string; b?: boolean; z?: number } = {}) =>
   `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${o.a ?? 'middle'}" font-size="${o.z ?? 12.5}" fill="${o.c ?? SUB}"${o.b ? ' font-weight="700"' : ''}>${s}</text>`;
-const line = (x1: number, y1: number, x2: number, y2: number, c = GRID, w = 1, dash = '') =>
+export const line = (x1: number, y1: number, x2: number, y2: number, c = GRID, w = 1, dash = '') =>
   `<line x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x2)}" y2="${n1(y2)}" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} />`;
-const figure = (h: number, label: string, body: string, cap: string) =>
+export const figure = (h: number, label: string, body: string, cap: string) =>
   `<figure class="g3-figure"><svg viewBox="0 0 320 ${h}" role="img" aria-label="${label}" class="g3-fig-svg">${body}</svg><figcaption class="g3-fig-cap">${cap}</figcaption></figure>`;
 
 // 1.1 世帯所得の分布（2000万円以上の1.6%は右端の注記）

@@ -2,12 +2,15 @@ import * as fs from 'fs';
 import * as path from 'path';
 import sharp from 'sharp';
 import katex from 'katex';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { modules } from '../src/data/modules';
 import { comprehensiveQuizQuestions } from '../src/data/comprehensiveQuiz';
 import { chapterNames } from '../src/data/chapters';
 import { buildUsecaseHtml } from '../src/data/usecaseGuide';
 import { glossary } from '../src/data/glossary';
 import { FIGURES } from '../src/data/figures';
+import { STATIC_GRAPHS } from '../src/data/staticGraphs';
+import { renderFigure } from '../src/components/Figures';
 import { buildExamGuideHtml } from '../src/data/examGuide';
 import { PAGE_UPDATED, jaDate } from '../src/data/pageInfo';
 
@@ -52,197 +55,14 @@ const inlineHtml = (raw: string): string => {
 // 表・見出し・リストを静的HTMLへ変換（旧stripMarkdownは表を丸ごと削除していたため新設。
 // 本サイトはApp.tsx側にコールアウト専用スタイルが無いため💡⚠️等は地の文としてそのまま出す）
 
-// App.tsx内のJSX図（[[key]]でReact専用に描画されるSVG）を静的HTMLでも表示する（2026-07-30・O-2-6続報）。
-// 固定座標・固定数式（seeded PRNGを含め props/state非依存）のもののみ複製。regularization-cardは未使用のため対象外。
-function mulberryRndG3(seed: number) {
-  let s = seed;
-  return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+// 図は画面と同じ部品から出す（ここに写しを作らない）。
+// React の部品は renderToStaticMarkup で、動かせるグラフは静止図（staticGraphs.ts）で置く。
+function figureHtml(key: string): string {
+  const graph = key.match(/^interactive:(.+)$/);
+  const html = graph ? STATIC_GRAPHS[graph[1]] : FIGURES[key] ?? (renderFigure(key) ? renderToStaticMarkup(renderFigure(key)!) : undefined);
+  if (!html) throw new Error(`静的HTMLに出せない図があります: [[${key}]]`);
+  return html;
 }
-function ciSvgG3(): string {
-  const muX = 150, n = 20, half = 30, top = 28, gap = 6.6;
-  const rnd = mulberryRndG3(13);
-  const bars = Array.from({ length: n }, (_, i) => {
-    let off = (rnd() - 0.5) * 52;
-    if (i === 6) off = 42;
-    return { cx: muX + off, y: top + i * gap, miss: Math.abs(off) > half };
-  });
-  const H = top + n * gap + 8;
-  const rows = bars.map((b) => {
-    const col = b.miss ? '#dc2626' : 'var(--primary)';
-    return `<g><line x1="${b.cx - half}" y1="${b.y}" x2="${b.cx + half}" y2="${b.y}" stroke="${col}" stroke-width="2" /><line x1="${b.cx - half}" y1="${b.y - 2.5}" x2="${b.cx - half}" y2="${b.y + 2.5}" stroke="${col}" stroke-width="1.5" /><line x1="${b.cx + half}" y1="${b.y - 2.5}" x2="${b.cx + half}" y2="${b.y + 2.5}" stroke="${col}" stroke-width="1.5" /><circle cx="${b.cx}" cy="${b.y}" r="2" fill="${col}" /></g>`;
-  }).join('');
-  return `<svg viewBox="0 0 340 ${H + 20}" role="img" aria-label="信頼区間の被覆：多数の95%信頼区間のうち約95%が母平均を含む" class="g3-fig-svg">
-    <line x1="${muX}" y1="${top - 8}" x2="${muX}" y2="${H}" stroke="#334155" stroke-width="1.4" stroke-dasharray="4 3" />
-    <text x="${muX}" y="${top - 13}" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">母平均 μ</text>${rows}
-    <text x="${muX + 78}" y="${bars[6].y + 4}" font-size="12" font-weight="700" fill="#b91c1c">← μを外した区間</text>
-  </svg>`;
-}
-function rejectionSvg(): string {
-  const cxc = 170, yb = 116, ph = 84, sc = 46, c = 2.0;
-  const px = (x: number) => cxc + x * sc;
-  const py = (y: number) => yb - y * ph;
-  const f = (x: number) => Math.exp(-(x * x) / 2);
-  const build = (from: number, to: number) => { let pts = `${px(from).toFixed(1)},${yb} `; for (let x = from; x <= to + 1e-9; x += 0.1) pts += `${px(x).toFixed(1)},${py(f(x)).toFixed(1)} `; pts += `${px(to).toFixed(1)},${yb}`; return pts; };
-  let curve = ''; for (let x = -3.4; x <= 3.4001; x += 0.1) curve += `${px(x).toFixed(1)},${py(f(x)).toFixed(1)} `;
-  return `<svg viewBox="0 0 340 178" role="img" aria-label="仮説検定の棄却域：両裾の赤い領域が棄却域、中央が採択域" class="g3-fig-svg">
-    <polygon points="${build(-3.4, -c)}" fill="#dc2626" fill-opacity="0.45" /><polygon points="${build(-c, c)}" fill="var(--primary)" fill-opacity="0.12" /><polygon points="${build(c, 3.4)}" fill="#dc2626" fill-opacity="0.45" />
-    <polyline points="${curve.trim()}" fill="none" stroke="#475569" stroke-width="1.8" />
-    <line x1="${px(-3.4)}" y1="${yb}" x2="${px(3.4)}" y2="${yb}" stroke="#94a3b8" stroke-width="1" />
-    <line x1="${px(-c)}" y1="${yb}" x2="${px(-c)}" y2="${py(f(c)) - 4}" stroke="#b91c1c" stroke-width="1.3" stroke-dasharray="3 2" />
-    <line x1="${px(c)}" y1="${yb}" x2="${px(c)}" y2="${py(f(c)) - 4}" stroke="#b91c1c" stroke-width="1.3" stroke-dasharray="3 2" />
-    <text x="${cxc}" y="${py(0.42)}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--primary-hover)">採択域</text>
-    <text x="${cxc}" y="${py(0.42) + 16}" text-anchor="middle" font-size="12" fill="#64748b">H₀を棄却しない（95%）</text>
-    <text x="${px(-2.7)}" y="${py(0.05) - 5}" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">棄却域</text>
-    <text x="${px(2.7)}" y="${py(0.05) - 5}" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">棄却域</text>
-    <text x="${px(-c)}" y="${yb + 18}" text-anchor="middle" font-size="12" fill="#334155">−臨界値</text>
-    <text x="${px(c)}" y="${yb + 18}" text-anchor="middle" font-size="12" fill="#334155">＋臨界値</text>
-    <text x="${px(-2.7)}" y="${yb + 33}" text-anchor="middle" font-size="12" fill="#b91c1c">2.5%</text>
-    <text x="${px(2.7)}" y="${yb + 33}" text-anchor="middle" font-size="12" fill="#b91c1c">2.5%</text>
-  </svg>`;
-}
-function graphtypesSvg(): string {
-  const cols = ['#12864b', '#f0913a', '#5b8def', '#e0607e'];
-  const pie = (cx: number, cy: number, r: number) => {
-    const segs = [0.45, 0.35, 0.2]; let a0 = -Math.PI / 2; let out = '';
-    segs.forEach((s, i) => { const a1 = a0 + s * 2 * Math.PI; const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1); const large = s > 0.5 ? 1 : 0; out += `<path d="M${cx},${cy} L${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${large} 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="${cols[i]}" fill-opacity="0.75" />`; a0 = a1; });
-    return out;
-  };
-  // 2026-09-24: App.tsx側は2x2グリッド（O-2-25 08-27対応済み）だったが、
-  // prerender.ts側が旧4列レイアウトのまま同期していなかった（O-3-32で発覚）。App.tsxの座標に合わせて再構成。
-  const bars = [26, 40, 32, 52].map((h, i) => `<rect x="${22 + i * 13}" y="${72 - h}" width="9" height="${h}" rx="1.5" fill="var(--primary)" fill-opacity="0.75" />`).join('');
-  const lineDots = [[22, 152], [36, 136], [50, 144], [64, 122], [78, 128]].map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="var(--primary)" />`).join('');
-  const scatterDots = [[228, 150], [238, 142], [242, 152], [250, 134], [258, 140], [264, 126], [272, 132], [234, 154], [254, 146]].map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="var(--primary)" fill-opacity="0.7" />`).join('');
-  return `<svg viewBox="0 0 344 208" role="img" aria-label="代表的なグラフ：棒グラフ・円グラフ・折れ線グラフ・散布図" class="g3-fig-svg">
-    <g>${bars}<line x1="20" y1="72" x2="80" y2="72" stroke="#cbd5e1" stroke-width="1" /><text x="50" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">棒グラフ</text><text x="50" y="112" text-anchor="middle" font-size="13" fill="#64748b">量の比較</text></g>
-    <g>${pie(258, 46, 28)}<text x="258" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">円グラフ</text><text x="258" y="112" text-anchor="middle" font-size="13" fill="#64748b">構成比</text></g>
-    <g><polyline points="22,152 36,136 50,144 64,122 78,128" fill="none" stroke="var(--primary)" stroke-width="2.2" />${lineDots}<line x1="20" y1="164" x2="80" y2="164" stroke="#cbd5e1" stroke-width="1" /><text x="50" y="188" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">折れ線</text><text x="50" y="204" text-anchor="middle" font-size="13" fill="#64748b">時間の変化</text></g>
-    <g>${scatterDots}<line x1="224" y1="164" x2="278" y2="164" stroke="#cbd5e1" stroke-width="1" /><line x1="224" y1="164" x2="224" y2="122" stroke="#cbd5e1" stroke-width="1" /><text x="251" y="188" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">散布図</text><text x="251" y="204" text-anchor="middle" font-size="13" fill="#64748b">2変数の関係</text></g>
-  </svg>`;
-}
-function histshapesSvg(): string {
-  const panels: { label: string; h: (i: number) => number }[] = [
-    { label: '左右対称（山型）', h: (i) => Math.exp(-((i - 3.5) ** 2) / 4) },
-    { label: '右裾が長い（右歪み）', h: (i) => Math.exp(-((i - 1.5) ** 2) / 2.2) + 0.15 * Math.exp(-((i - 5) ** 2) / 6) },
-    { label: '左裾が長い（左歪み）', h: (i) => Math.exp(-((i - 5.5) ** 2) / 2.2) + 0.15 * Math.exp(-((i - 2) ** 2) / 6) },
-    { label: '双峰型（2つの山）', h: (i) => Math.exp(-((i - 1.5) ** 2) / 1.6) + Math.exp(-((i - 5.5) ** 2) / 1.6) },
-  ];
-  // 2026-09-24: App.tsx側は2x2グリッド（O-2-25 08-27対応済み）だったが、
-  // prerender.ts側が旧4列レイアウトのまま同期していなかった（O-3-32で発覚）。App.tsxの座標に合わせて再構成。
-  const bins = 8, pw = 155, gap = 12, ph = 50, x0 = 6, rowGap = 90;
-  let out = '';
-  panels.forEach((p, pi) => {
-    const col = pi % 2, row = Math.floor(pi / 2);
-    const px = x0 + col * (pw + gap);
-    const baseY = 60 + row * rowGap;
-    const hs = Array.from({ length: bins }, (_, i) => p.h(i));
-    const mx = Math.max(...hs);
-    hs.forEach((hv, i) => { const bw = pw / bins, bh = (hv / mx) * ph; out += `<rect x="${px + i * bw + 0.8}" y="${baseY - bh}" width="${bw - 1.6}" height="${bh}" fill="var(--primary)" fill-opacity="0.7" />`; });
-    out += `<line x1="${px}" y1="${baseY}" x2="${px + pw}" y2="${baseY}" stroke="#cbd5e1" stroke-width="1" /><text x="${px + pw / 2}" y="${baseY + 20}" text-anchor="middle" font-size="13" fill="#475569">${p.label}</text>`;
-  });
-  return `<svg viewBox="0 0 340 190" role="img" aria-label="ヒストグラムの4つの形：左右対称・右歪み・左歪み・双峰" class="g3-fig-svg">${out}</svg>`;
-}
-function deviationSvg(): string {
-  const x0 = 30, x1 = 314, axisY = 62;
-  const X = (v: number) => x0 + ((v - 6) / 8) * (x1 - x0);
-  const vals = [6, 8, 10, 12, 14], devs = ['−4', '−2', '0', '+2', '+4'], mean = 10, Xm = X(mean);
-  const dots = vals.map((v, i) => {
-    const x = X(v); const zero = v === mean; const neg = v < mean;
-    const col = zero ? '#64748b' : neg ? '#5b8def' : '#e0607e';
-    return `<g><circle cx="${x}" cy="${axisY}" r="3.4" fill="var(--primary)" /><text x="${x}" y="${axisY + 19}" text-anchor="middle" font-size="13" fill="#475569">${v}</text><text x="${x}" y="${axisY - 11}" text-anchor="middle" font-size="13" font-weight="700" fill="${col}">${devs[i]}</text></g>`;
-  }).join('');
-  return `<svg viewBox="0 0 344 100" role="img" aria-label="6,8,10,12,14 の各データと平均10との偏差" class="g3-fig-svg">
-    <line x1="${x0 - 6}" y1="${axisY}" x2="${x1 + 6}" y2="${axisY}" stroke="#cbd5e1" stroke-width="1.2" />
-    <line x1="${Xm}" y1="24" x2="${Xm}" y2="${axisY + 18}" stroke="#64748b" stroke-width="1.4" stroke-dasharray="3 2" />
-    <text x="${Xm}" y="17" text-anchor="middle" font-size="13" font-weight="700" fill="#64748b">平均10</text>${dots}
-  </svg>`;
-}
-function ogiveSvg(): string {
-  const x0 = 46, y0 = 90, pw = 268, ph = 62;
-  const X = (s: number) => x0 + ((s - 40) / 60) * pw;
-  const Y = (c: number) => y0 - c * ph;
-  const data: [number, number][] = [[40, 0], [50, 0.08], [60, 0.30], [70, 0.62], [80, 0.86], [90, 0.97], [100, 1]];
-  const line = data.map(([s, c]) => `${X(s).toFixed(1)},${Y(c).toFixed(1)}`).join(' ');
-  const medS = 66;
-  const dots = data.map(([s, c]) => `<circle cx="${X(s)}" cy="${Y(c)}" r="2.2" fill="var(--primary)" />`).join('');
-  // 2026-09-24: App.tsx側（フォント12〜14pt・viewBox高122）とprerender.ts側（8〜9.5pt・高112）が
-  // 同期していなかった（O-3-32で発覚）。App.tsxの座標に合わせて再構成。
-  return `<svg viewBox="0 0 344 122" role="img" aria-label="累積相対度数グラフ（オージャイブ）からの中央値の読み取り" class="g3-fig-svg">
-    <line x1="${x0}" y1="${y0}" x2="${x0 + pw}" y2="${y0}" stroke="#cbd5e1" stroke-width="1" /><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y0 - ph - 4}" stroke="#cbd5e1" stroke-width="1" />
-    <line x1="${x0}" y1="${Y(0.5)}" x2="${X(medS)}" y2="${Y(0.5)}" stroke="#e0607e" stroke-width="1.3" stroke-dasharray="3 2" />
-    <line x1="${X(medS)}" y1="${Y(0.5)}" x2="${X(medS)}" y2="${y0}" stroke="#e0607e" stroke-width="1.3" stroke-dasharray="3 2" />
-    <polyline points="${line}" fill="none" stroke="var(--primary)" stroke-width="2" />${dots}
-    <text x="${x0 - 6}" y="${Y(0.5) + 4}" text-anchor="end" font-size="13" font-weight="700" fill="#e0607e">0.5</text>
-    <text x="${x0 - 6}" y="${Y(1) + 4}" text-anchor="end" font-size="13" fill="#64748b">1.0</text>
-    <text x="${x0 - 6}" y="${y0 + 4}" text-anchor="end" font-size="13" fill="#64748b">0</text>
-    <text x="${X(medS)}" y="${y0 + 16}" text-anchor="middle" font-size="14" font-weight="700" fill="#e0607e">中央値≈66</text>
-    <text x="${x0 + pw}" y="${y0 + 16}" text-anchor="end" font-size="13" fill="#64748b">点数 →</text>
-    <text x="${x0 - 8}" y="${y0 - ph - 10}" text-anchor="start" font-size="13" fill="#64748b">累積相対度数</text>
-  </svg>`;
-}
-function samplingSvgG3(): string {
-  const panels = [{ title: '単純無作為', cx: 8 }, { title: '層化', cx: 116 }, { title: 'クラスター', cx: 224 }];
-  const pw = 96, py = 22, ph = 94;
-  const rnd = mulberryRndG3(3);
-  let out = '';
-  panels.forEach((p) => {
-    out += `<text x="${p.cx + pw / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">${p.title}</text>`;
-    out += `<rect x="${p.cx}" y="${py}" width="${pw}" height="${ph}" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1" />`;
-    if (p.title === '層化') for (let b = 0; b < 3; b++) out += `<rect x="${p.cx}" y="${py + b * (ph / 3)}" width="${pw}" height="${ph / 3}" fill="${b % 2 ? 'var(--primary)' : '#f59e0b'}" fill-opacity="0.06" />`;
-    if (p.title === 'クラスター') { out += `<rect x="${p.cx + 4}" y="${py + 6}" width="40" height="38" rx="4" fill="var(--primary)" fill-opacity="0.14" stroke="var(--primary)" stroke-width="1.2" />`; out += `<rect x="${p.cx + pw / 2 + 4}" y="${py + ph / 2 - 2}" width="40" height="38" rx="4" fill="var(--primary)" fill-opacity="0.14" stroke="var(--primary)" stroke-width="1.2" />`; }
-    for (let i = 0; i < 26; i++) {
-      const dx = p.cx + 8 + rnd() * (pw - 16), dy = py + 8 + rnd() * (ph - 16);
-      let picked = false;
-      if (p.title === '単純無作為') picked = rnd() < 0.28;
-      else if (p.title === '層化') picked = rnd() < 0.28;
-      else picked = (dx > p.cx + 4 && dx < p.cx + 44 && dy > py + 6 && dy < py + 44) || (dx > p.cx + pw / 2 + 4 && dy > py + ph / 2 - 2);
-      out += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="2.4" fill="${picked ? 'var(--primary)' : '#cbd5e1'}" />`;
-    }
-  });
-  return `<svg viewBox="0 0 328 140" role="img" aria-label="標本抽出法：単純無作為・層化・クラスターの違い" class="g3-fig-svg">${out}<text x="164" y="135" text-anchor="middle" font-size="12" fill="#64748b">濃い点＝標本に選ばれた個体</text></svg>`;
-}
-const G3_FIGURES: Record<string, string> = {
-  ...FIGURES,
-  'ci': `<figure class="g3-figure">${ciSvgG3()}<figcaption class="g3-fig-cap">「95%信頼区間」の正しい意味。同じ調査を何度も行うと、標本ごとに少しずつ違う区間ができる。このうち<strong>約95%が母平均 μ を含み、約5%（20回に1回ほど）は外す（赤）</strong>。だから「この1本の区間に μ が入る確率が95%」ではなく「この作り方をくり返すと95%の区間が μ を含む」が正確な言い方。</figcaption></figure>`,
-  'rejection': `<figure class="g3-figure">${rejectionSvg()}<figcaption class="g3-fig-cap">有意水準5%の両側検定のイメージ。分布の両裾にある赤い部分が<strong>棄却域</strong>（各2.5%）。検定統計量がこの赤い領域に入るほど「偶然では起こりにくい」ので、帰無仮説 H₀ を棄却する。中央の広い部分（採択域）に入れば「偶然の範囲」として H₀ を棄却しない。臨界値がその境目。</figcaption></figure>`,
-  'graphtypes': `<figure class="g3-figure">${graphtypesSvg()}<figcaption class="g3-fig-cap">グラフは「何を伝えたいか」で選ぶ。<strong>棒グラフ</strong>は量の大小をくらべる、<strong>円グラフ</strong>は全体に占める割合（構成比）、<strong>折れ線</strong>は時間による変化やトレンド、<strong>散布図</strong>は2つの量の関係を見るのに向く。目的に合わないグラフを選ぶと誤解のもとになる。</figcaption></figure>`,
-  'boxplot': `<figure class="g3-figure"><svg viewBox="0 0 400 130" role="img" aria-label="箱ひげ図：最小値・Q1・中央値・Q3・最大値と外れ値。箱の長さがIQR" class="g3-fig-svg">
-    <line x1="50" y1="62" x2="112" y2="62" stroke="#64748b" stroke-width="1.5" /><line x1="222" y1="62" x2="284" y2="62" stroke="#64748b" stroke-width="1.5" />
-    <line x1="50" y1="47" x2="50" y2="77" stroke="#64748b" stroke-width="1.5" /><line x1="284" y1="47" x2="284" y2="77" stroke="#64748b" stroke-width="1.5" />
-    <rect x="112" y="40" width="110" height="44" fill="var(--primary)" fill-opacity="0.15" stroke="var(--primary)" stroke-width="1.6" />
-    <line x1="167" y1="40" x2="167" y2="84" stroke="var(--primary)" stroke-width="2.6" />
-    <circle cx="344" cy="62" r="4.5" fill="none" stroke="#dc2626" stroke-width="1.6" />
-    <line x1="112" y1="30" x2="222" y2="30" stroke="#94a3b8" stroke-width="1" /><line x1="112" y1="30" x2="112" y2="36" stroke="#94a3b8" stroke-width="1" /><line x1="222" y1="30" x2="222" y2="36" stroke="#94a3b8" stroke-width="1" />
-    <text x="167" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#475569">IQR=Q₃−Q₁</text>
-    <text x="50" y="112" text-anchor="middle" font-size="15" fill="#64748b">最小値</text><text x="112" y="112" text-anchor="middle" font-size="15" font-weight="700" fill="var(--primary)">Q₁</text><text x="167" y="112" text-anchor="middle" font-size="15" font-weight="700" fill="var(--primary)">中央値</text><text x="222" y="112" text-anchor="middle" font-size="15" font-weight="700" fill="var(--primary)">Q₃</text><text x="284" y="112" text-anchor="middle" font-size="15" fill="#64748b">最大値</text><text x="344" y="112" text-anchor="middle" font-size="15" fill="#b91c1c">外れ値</text>
-  </svg><figcaption class="g3-fig-cap">箱ひげ図の読み方。箱の左端が Q₁、右端が Q₃ で、箱の長さが四分位範囲 IQR ＝ Q₃−Q₁（中央50%の散らばり）。箱の中の線が中央値。ひげは外れ値を除いた最小値・最大値まで伸び、その外側の点（赤）が外れ値。平均と標準偏差では見えない「分布の形・外れ値」が一目でわかる。</figcaption></figure>`,
-  'histshapes': `<figure class="g3-figure">${histshapesSvg()}<figcaption class="g3-fig-cap">ヒストグラムの形で分布の性質が読める。<strong>左右対称</strong>は平均付近に集中（標準的）。<strong>右歪み</strong>は少数の大きな値が裾を引く（年収など）。<strong>左歪み</strong>はその逆（簡単な試験）。<strong>双峰型</strong>は山が2つ＝別グループ（男女など）が混ざっているサイン。</figcaption></figure>`,
-  'deviation': `<figure class="g3-figure">${deviationSvg()}<figcaption class="g3-fig-cap">各データと平均10との差が<strong>偏差</strong>（点の上の数）。平均より小さい側が負・大きい側が正で、左右にちょうど打ち消し合うため<strong>偏差の合計は0</strong>になる。だから二乗してから平均する——それが分散。</figcaption></figure>`,
-  'ogive': `<figure class="g3-figure">${ogiveSvg()}<figcaption class="g3-fig-cap">累積相対度数グラフ（オージャイブ）。横軸は点数（階級の上限）、縦軸はそこまでに全体の何割が入るか。<strong>縦軸の 0.5 から水平にたどり、曲線と交わった点の横軸が中央値</strong>（この例では約66点）。「70点以下は何％か」なども曲線から直接読み取れる。</figcaption></figure>`,
-  'sampling': `<figure class="g3-figure">${samplingSvgG3()}<figcaption class="g3-fig-cap"><strong>単純無作為抽出</strong>は母集団全体から等確率でばらばらに選ぶ。<strong>層化抽出</strong>は似た者どうしの層（例：年代）に分けて各層から選び、偏りを抑える。<strong>クラスター抽出</strong>は集団（例：学校・地区）に分け、選んだ集団を丸ごと調べる（コストは低いが精度は下がりやすい）。</figcaption></figure>`,
-  'venn': `<figure class="g3-figure"><svg viewBox="0 0 320 172" role="img" aria-label="加法定理のベン図：A∪B は A と B を足して重なり A∩B を引く" class="g3-fig-svg">
-    <circle cx="124" cy="84" r="62" fill="var(--primary)" fill-opacity="0.16" stroke="var(--primary)" stroke-width="1.8" /><circle cx="196" cy="84" r="62" fill="#f59e0b" fill-opacity="0.14" stroke="#d97706" stroke-width="1.8" />
-    <text x="86" y="62" text-anchor="middle" font-size="17" font-weight="800" fill="var(--primary)">A</text><text x="234" y="62" text-anchor="middle" font-size="17" font-weight="800" fill="#b45309">B</text>
-    <text x="160" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">A∩B</text><text x="160" y="96" text-anchor="middle" font-size="12" fill="#64748b">（重なり）</text>
-    <text x="160" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">P(A∪B) ＝ P(A) ＋ P(B) − P(A∩B)</text>
-  </svg><figcaption class="g3-fig-cap">「A または B」（A∪B）の確率は、A と B をそのまま足すと重なり A∩B を<strong>二重に数えて</strong>しまう。だから重なりの分 P(A∩B) を1回引く——これが加法定理。A と B が同時に起こらない（排反）なら重なりが無いので、そのまま足せる。</figcaption></figure>`,
-  'bayes-tree': `<figure class="g3-figure"><svg viewBox="0 0 380 300" role="img" aria-label="ベイズの定理の樹形図：病気1%・検査の感度90%・偽陽性率5%から、陽性と出た人のうち本当に病気の人の割合を求める" class="g3-fig-svg">
-    <circle cx="20" cy="115" r="4" fill="#334155" />
-    <line x1="20" y1="115" x2="110" y2="45" stroke="#94a3b8" stroke-width="1.5" /><line x1="20" y1="115" x2="110" y2="185" stroke="#94a3b8" stroke-width="1.5" />
-    <text x="60" y="70" text-anchor="middle" font-size="14" font-weight="700" fill="var(--primary)">病気 1%</text><text x="60" y="168" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">健康 99%</text>
-    <circle cx="110" cy="45" r="4" fill="var(--primary)" /><circle cx="110" cy="185" r="4" fill="#94a3b8" />
-    <line x1="110" y1="45" x2="230" y2="15" stroke="#94a3b8" stroke-width="1.5" /><line x1="110" y1="45" x2="230" y2="75" stroke="#94a3b8" stroke-width="1.5" />
-    <line x1="110" y1="185" x2="230" y2="155" stroke="#94a3b8" stroke-width="1.5" /><line x1="110" y1="185" x2="230" y2="215" stroke="#94a3b8" stroke-width="1.5" />
-    <text x="175" y="22" text-anchor="middle" font-size="14" fill="#334155">陽性 90%</text><text x="175" y="68" text-anchor="middle" font-size="14" fill="#94a3b8">陰性 10%</text>
-    <text x="175" y="162" text-anchor="middle" font-size="14" fill="#334155">陽性 5%</text><text x="175" y="208" text-anchor="middle" font-size="14" fill="#94a3b8">陰性 95%</text>
-    <circle cx="230" cy="15" r="5" fill="var(--primary)" /><text x="240" y="19" text-anchor="start" font-size="14" font-weight="800" fill="var(--primary)">0.9%（病気×陽性）</text>
-    <circle cx="230" cy="75" r="4" fill="#cbd5e1" /><text x="240" y="79" text-anchor="start" font-size="14" fill="#94a3b8">0.1%</text>
-    <circle cx="230" cy="155" r="5" fill="var(--primary)" /><text x="240" y="159" text-anchor="start" font-size="14" font-weight="800" fill="var(--primary)">4.95%（健康×陽性）</text>
-    <circle cx="230" cy="215" r="4" fill="#cbd5e1" /><text x="240" y="219" text-anchor="start" font-size="14" fill="#94a3b8">94.05%</text>
-    <text x="190" y="247" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">検査結果が「陽性」だった人（0.9%＋4.95%＝5.85%）の内訳</text>
-    <rect x="40" y="254" width="46.2" height="22" fill="var(--primary)" /><rect x="86.2" y="254" width="253.8" height="22" fill="#fca5a5" />
-    <text x="63" y="288" text-anchor="middle" font-size="14" font-weight="700" fill="var(--primary)">本当に病気 15.4%</text><text x="213" y="288" text-anchor="middle" font-size="14" font-weight="700" fill="#b91c1c">偽陽性（健康） 84.6%</text>
-  </svg><figcaption class="g3-fig-cap">病気の人が1%・検査の感度（病気を正しく陽性にする率）が90%・偽陽性率（健康なのに陽性になる率）が5%のとき、<strong>「陽性」の枝は2本ある</strong>（病気から来た枝と健康から来た枝）。陽性と出た人 5.85% のうち、本当に病気なのは 0.9%（15.4%）だけで、残り 84.6% は健康なのに陽性が出た偽陽性。<strong>珍しい病気ほど、陽性でも大半は偽陽性になる</strong>というのが、ベイズの定理が教える核心。</figcaption></figure>`,
-};
 
 // 行頭の絵文字マーカーは装飾でなくテキストラベルへ（2026-08-05・O-2-8：
 // 生の絵文字グリフはOS/フォント依存で描画が不安定・アクセシビリティ上も弱い。
@@ -266,11 +86,9 @@ function mdToHtml(content: string): string {
   let i = 0;
   while (i < lines.length) {
     const t = lines[i].trim();
-    const figKeyG3 = t.match(/^\[\[([a-z0-9-]+)\]\]$/);
-    if (figKeyG3 && G3_FIGURES[figKeyG3[1]]) { out.push(G3_FIGURES[figKeyG3[1]]); i++; continue; }
-    // 操作図は静的HTMLでは動かないため、同じ内容の静止図がある ci だけ差し替えて出す
-    if (t === '[[interactive:ci]]') { out.push(G3_FIGURES['ci']); i++; continue; }
-    if (t === '' || /^\[\[.*?\]\]$/.test(t)) { i++; continue; }
+    const figKey = t.match(/^\[\[([a-z0-9:-]+)\]\]$/);
+    if (figKey) { out.push(figureHtml(figKey[1])); i++; continue; }
+    if (t === '') { i++; continue; }
     if (/^---+$/.test(t)) { out.push('<hr style="border:0;border-top:1px solid #ddd;margin:18px 0">'); i++; continue; }
     if (t.startsWith('#### ')) { out.push(`<h4 style="font-size:1rem;margin:16px 0 6px">${inlineHtml(stripLeadingMarker(t.slice(5)))}</h4>`); i++; continue; }
     if (t.startsWith('### ')) { out.push(`<h3 style="font-size:1.05rem;margin:18px 0 6px">${inlineHtml(stripLeadingMarker(t.slice(4)))}</h3>`); i++; continue; }

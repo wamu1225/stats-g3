@@ -1,6 +1,7 @@
 // src/components/InteractiveGraph.tsx  (stats-g3)
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, Area, AreaChart, BarChart, Bar, ScatterChart, Scatter, ZAxis, LineChart, Line } from 'recharts';
+import { normalPdf, binomialProbs, histogramBins, scatterPoints, ciTrials, llnSeries, proportionHalf, CI_MU, CI_SIGMA } from '../data/graphData';
 
 interface Props {
   type: string;
@@ -13,7 +14,7 @@ function NormalGraph() {
   const [sd, setSd] = useState(1);
   const data = Array.from({ length: 81 }, (_, i) => {
     const x = -4 + i * 0.1;
-    const y = Math.exp(-0.5 * ((x - mean) / sd) ** 2) / (sd * Math.sqrt(2 * Math.PI));
+    const y = normalPdf(x, mean, sd);
     return { x: parseFloat(x.toFixed(2)), y: parseFloat(y.toFixed(4)) };
   });
   return (
@@ -50,7 +51,7 @@ function SampleMeanGraph() {
   const se = SIGMA / Math.sqrt(n);
   const data = Array.from({ length: 145 }, (_, i) => {
     const x = 150 + i * 0.25;
-    return { x, y: Math.exp(-0.5 * ((x - MU) / se) ** 2) / (se * Math.sqrt(2 * Math.PI)) };
+    return { x, y: normalPdf(x, MU, se) };
   });
   return (
     <div className="interactive-graph">
@@ -79,28 +80,10 @@ function SampleMeanGraph() {
 // 母平均は動かない定数で、標本ごとに動くのは区間の方。
 // 20回の標本抽出を並べ、母平均の線を外す区間が出ることを見せる。
 function ConfidenceIntervalGraph() {
-  const MU = 168, SIGMA = 6;
+  const MU = CI_MU, SIGMA = CI_SIGMA;
   const [n, setN] = useState(30);
   const [seed, setSeed] = useState(0);
-
-  // Box-Muller。seed から決まる擬似乱数なので、同じ seed なら同じ図になる（再現可能）。
-  const draw = useCallback((k: number, size: number) => {
-    let s = (k * 9301 + 49297) % 233280;
-    const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-    let sum = 0;
-    for (let i = 0; i < size; i++) {
-      const u1 = Math.max(rnd(), 1e-9), u2 = rnd();
-      sum += MU + SIGMA * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-    }
-    return sum / size;
-  }, []);
-
-  const se = SIGMA / Math.sqrt(n);
-  const half = 1.96 * se;
-  const trials = Array.from({ length: 20 }, (_, i) => {
-    const xbar = draw(seed * 1000 + i * 37 + 11, n);
-    return { xbar, lo: xbar - half, hi: xbar + half, hit: xbar - half <= MU && MU <= xbar + half };
-  });
+  const trials = ciTrials(n, seed);
   const missed = trials.filter((t) => !t.hit).length;
 
   const W = 360, rowH = 17, padT = 28, padB = 46, padL = 34, padR = 14;
@@ -156,10 +139,9 @@ function ProportionCIGraph() {
   const PHAT = 0.4; // 本文の例（n=200, X=80）と揃える
   const n = STEPS[stepIdx];
 
-  const se = Math.sqrt((PHAT * (1 - PHAT)) / n);
-  const half = 1.96 * se;
+  const half = proportionHalf(PHAT, n);
   const baseN = 200;
-  const baseHalf = 1.96 * Math.sqrt((PHAT * (1 - PHAT)) / baseN);
+  const baseHalf = proportionHalf(PHAT, baseN);
 
   const W = 340, H = 140, padL = 24, padR = 24, midY = 66;
   const X = (v: number) => padL + (v * (W - padL - padR));
@@ -206,20 +188,7 @@ function LawOfLargeNumbersGraph() {
   const [seed, setSeed] = useState(1);
   const n = STEPS[stepIdx];
 
-  const lcg = useCallback((s: number) => { let x = s; return () => { x = (1103515245 * x + 12345) % 2147483648; return x / 2147483648; }; }, []);
-
-  const data = React.useMemo(() => {
-    const rnd = lcg(seed * 7919 + 13);
-    let hits = 0;
-    const points: { trial: number; ratio: number }[] = [];
-    const sampleEvery = Math.max(1, Math.floor(n / 60)); // 描画点を間引く（最大60点程度）
-    for (let i = 1; i <= n; i++) {
-      const roll = Math.floor(rnd() * 6) + 1; // 1〜6
-      if (roll <= 3) hits++;
-      if (i % sampleEvery === 0 || i === n) points.push({ trial: i, ratio: parseFloat((hits / i).toFixed(3)) });
-    }
-    return points;
-  }, [n, seed, lcg]);
+  const data = React.useMemo(() => llnSeries(n, seed), [n, seed]);
 
   const finalRatio = data.length ? data[data.length - 1].ratio : 0;
 
@@ -255,16 +224,7 @@ function BinomialGraph() {
   const [n, setN] = useState(10);
   const [p, setP] = useState(0.5);
 
-  const binom = useCallback((n: number, k: number) => {
-    let result = 1;
-    for (let i = 0; i < k; i++) result = result * (n - i) / (i + 1);
-    return result;
-  }, []);
-
-  const data = Array.from({ length: n + 1 }, (_, k) => ({
-    k,
-    prob: parseFloat((binom(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k)).toFixed(4))
-  }));
+  const data = binomialProbs(n, p).map((v, k) => ({ k, prob: parseFloat(v.toFixed(4)) }));
   const mean = (n * p).toFixed(2);
   const variance = (n * p * (1 - p)).toFixed(2);
 
@@ -295,19 +255,7 @@ function BinomialGraph() {
 // --- ヒストグラム（サンプルサイズ変化）---
 function HistogramGraph() {
   const [n, setN] = useState(30);
-  const seed = 42;
-  const lcg = (s: number) => { let x = s; return () => { x = (1664525 * x + 1013904223) >>> 0; return x / 4294967296; }; };
-  const rng = lcg(seed);
-  const samples = Array.from({ length: n }, () => {
-    // Box-Muller
-    const u1 = rng(), u2 = rng();
-    return parseFloat((Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2)).toFixed(2));
-  });
-  const bins = [-3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3];
-  const data = bins.slice(0, -1).map((b, i) => ({
-    range: `${b}`,
-    count: samples.filter(x => x >= b && x < bins[i + 1]).length
-  }));
+  const data = histogramBins(n).map((b) => ({ range: `${b.from}`, count: b.count }));
   return (
     <div className="interactive-graph">
       <div className="slider-row">
@@ -333,21 +281,7 @@ function HistogramGraph() {
 // --- 散布図・相関 ---
 function ScatterGraph() {
   const [r, setR] = useState(0.8);
-  const seed = 123;
-  const lcg = (s: number) => { let x = s; return () => { x = (1664525 * x + 1013904223) >>> 0; return x / 4294967296; }; };
-  const rng = lcg(seed);
-  const bm = () => {
-    const u1 = rng() + 0.0001, u2 = rng();
-    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  };
-  const raw = Array.from({ length: 50 }, () => [bm(), bm()]);
-  // x と誤差を平均0・分散1にそろえ、誤差から x の成分を除く。これで表示中の点の相関係数が r に一致し、直線 y = r·x が最小二乗直線になる
-  const std = (a: number[]) => { const m = a.reduce((s, v) => s + v, 0) / a.length; const d = Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); return a.map(v => (v - m) / d); };
-  const zx = std(raw.map(p => p[0]));
-  const zn = std(raw.map(p => p[1]));
-  const proj = zn.reduce((s, v, i) => s + v * zx[i], 0) / zn.length;
-  const ze = std(zn.map((v, i) => v - proj * zx[i]));
-  const data = zx.map((x, i) => ({ x: parseFloat(x.toFixed(3)), y: parseFloat((r * x + Math.sqrt(1 - r * r) * ze[i]).toFixed(3)) }));
+  const data = scatterPoints(r);
   return (
     <div className="interactive-graph">
       <div className="slider-row">
