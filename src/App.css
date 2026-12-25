@@ -1107,3 +1107,6 @@ a.nav-tab, a.btn-back, a.btn, a.btn-link, a.footer-link { line-height: normal; }
 
 /* 同じシリーズの ほかの級への入口（2026-11-07） */
 .footer-series { margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; align-items: center; }
+
+/* 回答後に色地になった選択肢では、段落の文字もボタンの白に合わせる（2026-12-25 監督：コントラスト 2.95〜3.25 だった） */
+.quiz-options button .content-p { color: inherit; }
