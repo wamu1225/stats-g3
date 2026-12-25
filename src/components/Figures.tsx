@@ -203,13 +203,21 @@ export function renderFigure(name: string): React.ReactElement | null {
       nodes.push(<text key={p.title + 't'} x={p.cx + pw / 2} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill="#334155">{p.title}</text>);
       nodes.push(<rect key={p.title + 'r'} x={p.cx} y={py} width={pw} height={ph} rx={6} fill="none" stroke="#cbd5e1" strokeWidth={1} />);
       if (p.title === '層化') for (let b = 0; b < 3; b++) nodes.push(<rect key={p.title + 'b' + b} x={p.cx} y={py + b * (ph / 3)} width={pw} height={ph / 3} fill={b % 2 ? 'var(--primary)' : '#f59e0b'} fillOpacity={0.16} />);
-      if (p.title === 'クラスター') { nodes.push(<rect key={p.title + 'k0'} x={p.cx + 4} y={py + 6} width={40} height={38} rx={4} fill="var(--primary)" fillOpacity={0.14} stroke="var(--primary)" strokeWidth={1.2} />); nodes.push(<rect key={p.title + 'k1'} x={p.cx + pw / 2 + 4} y={py + ph / 2 - 2} width={40} height={38} rx={4} fill="var(--primary)" fillOpacity={0.14} stroke="var(--primary)" strokeWidth={1.2} />); }
+      // 選んだ集まりの枠。点の色も同じ枠で決めるので、枠の中は全員が濃い点、枠の外は灰色になる
+      const frames = p.title === 'クラスター' ? [{ x: p.cx + 4, y: py + 6 }, { x: p.cx + pw / 2 + 4, y: py + ph / 2 - 2 }] : [];
+      const FW = 40, FH = 42;
+      frames.forEach((fr, k) => nodes.push(<rect key={p.title + 'k' + k} x={fr.x} y={fr.y} width={FW} height={FH} rx={4} fill="var(--primary)" fillOpacity={0.14} stroke="var(--primary)" strokeWidth={1.2} />));
       for (let i = 0; i < 26; i++) {
         const dx = p.cx + 8 + rnd() * (pw - 16), dy = py + 8 + rnd() * (ph - 16);
         let picked = false;
         if (p.title === '単純無作為') picked = rnd() < 0.28;
         else if (p.title === '層化') picked = rnd() < 0.28;
-        else picked = (dx > p.cx + 4 && dx < p.cx + 44 && dy > py + 6 && dy < py + 44) || (dx > p.cx + pw / 2 + 4 && dy > py + ph / 2 - 2);
+        else {
+          // 枠からの距離（負なら内側）。枠線にかかる点は、内か外かが読めないので描かない
+          const gap = Math.min(...frames.map((fr) => Math.max(fr.x - dx, dx - fr.x - FW, fr.y - dy, dy - fr.y - FH)));
+          if (Math.abs(gap) < 3.2) continue;
+          picked = gap < 0;
+        }
         nodes.push(<circle key={p.title + 'd' + i} cx={dx.toFixed(1)} cy={dy.toFixed(1)} r={2.4} fill={picked ? 'var(--primary)' : '#cbd5e1'} />);
       }
     });

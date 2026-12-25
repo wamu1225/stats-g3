@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 
-const filesToWatch = ['src/data/modules.ts', 'src/data/glossary.ts'];
+const filesToWatch = ['src/data/modules.ts'];
 let errors = [];
 
 // Supported interactive types (Must match InteractiveGraph.tsx switch)

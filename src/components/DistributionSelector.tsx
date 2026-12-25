@@ -28,6 +28,7 @@ const flow: Record<string, Question> = {
       { label: '分散・標準偏差・箱ひげ図', nextId: null, result: '1.6-dispersion' },
       { label: 'ヒストグラム・度数分布表', nextId: null, result: '1.2-visualization' },
       { label: '散布図・相関・クロス集計', nextId: null, result: '1.5-correlation' },
+      { label: '回帰直線・予測', nextId: null, result: '5.1-regression' },
       { label: 'データの集め方・調査の設計', nextId: null, result: '1.3-data-collection' },
       { label: '時系列データ・移動平均・指数', nextId: null, result: '1.4-timeseries' },
     ]
@@ -92,7 +93,7 @@ export const DistributionSelector: React.FC<Props> = ({ onSelect }) => {
       <div className="diag-head">
         <span className="diag-icon"><Sparkles size={18} /></span>
         <div>
-          <h3 className="diag-title">どこから始める？</h3>
+          <h2 className="diag-title">どこから始める？</h2>
           <span className="diag-kicker">はじめの一歩ナビ</span>
         </div>
       </div>
@@ -122,7 +123,7 @@ export const DistributionSelector: React.FC<Props> = ({ onSelect }) => {
 
       <div className="diag-foot">
         <HelpCircle size={14} />
-        <span>えらぶだけで、いまのあなたにちょうどいい学習ページへ案内します。</span>
+        <span>選んだ内容を解説している頁へ移ります。</span>
       </div>
     </div>
   );
