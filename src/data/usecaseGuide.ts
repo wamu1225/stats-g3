@@ -2,9 +2,9 @@
 // prerender.ts（静的HTML＝クローラー用）と App.tsx（クライアント描画）の両方から
 // import する単一ソース。base は '/stats-g3' または '' を渡す。
 export function buildUsecaseHtml(base: string): string {
-  const wrapOpen = '<div style="overflow-x:auto;margin:8px 0 20px"><table style="border-collapse:collapse;width:100%;min-width:520px">';
+  const wrapOpen = '<div style="overflow-x:auto;margin:8px 0 20px"><table style="border-collapse:collapse;width:100%">';
   const wrapClose = '</table></div>';
-  const th = (t: string) => `<th style="text-align:left;padding:8px 10px;background:#eff6ff;border:1px solid #bfdbfe;font-size:0.9rem;white-space:nowrap">${t}</th>`;
+  const th = (t: string) => `<th style="text-align:left;padding:8px 10px;background:#eff6ff;border:1px solid #bfdbfe;font-size:0.9rem">${t}</th>`;
   const td = (t: string) => `<td style="padding:8px 10px;border:1px solid #e5e7eb;font-size:0.9rem;color:#444">${t}</td>`;
   const lk = (id: string, label: string) => `<a href="${base}/${id}/" style="color:#2563eb;text-decoration:none">${label}</a>`;
   const row = (cells: string[]) => `<tr>${cells.map(td).join('')}</tr>`;

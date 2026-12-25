@@ -24,17 +24,51 @@ function NormalGraph() {
         <label>標準偏差 σ = {sd}</label>
         <input type="range" min="0.5" max="2.5" step="0.5" value={sd} onChange={e => setSd(Number(e.target.value))} />
       </div>
+      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>縦軸：確率密度　横軸：値 x</p>
       <ResponsiveContainer width="100%" height={220}>
-        <AreaChart data={data}>
-          <XAxis dataKey="x" tickFormatter={v => v.toFixed(1)} />
-          <YAxis />
+        <AreaChart data={data} margin={{ top: 16, right: 12, left: -16, bottom: 0 }}>
+          <XAxis dataKey="x" type="number" domain={[-4, 4]} ticks={[-4, -3, -2, -1, 0, 1, 2, 3, 4]} />
+          <YAxis domain={[0, 0.8]} ticks={[0, 0.2, 0.4, 0.6, 0.8]} />
           <Tooltip formatter={(v) => typeof v === 'number' ? v.toFixed(4) : String(v)} />
           <Area type="monotone" dataKey="y" stroke="var(--primary)" fill="var(--primary)" fillOpacity={0.15} dot={false} />
-          <ReferenceLine x={mean} stroke="var(--primary)" strokeDasharray="3 3" label="μ" />
+          <ReferenceLine x={mean} stroke="var(--primary)" strokeDasharray="3 3" label={{ value: 'μ', position: 'top' }} />
         </AreaChart>
       </ResponsiveContainer>
       <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center' }}>
         μ±1σ に約68%、μ±2σ に約95%のデータが入ります
+      </p>
+    </div>
+  );
+}
+
+// --- 標本平均の分布（4.1 の標準誤差） ---
+function SampleMeanGraph() {
+  const MU = 168, SIGMA = 6;
+  const STEPS = [1, 4, 9, 16, 36];
+  const [idx, setIdx] = useState(4);
+  const n = STEPS[idx];
+  const se = SIGMA / Math.sqrt(n);
+  const data = Array.from({ length: 145 }, (_, i) => {
+    const x = 150 + i * 0.25;
+    return { x, y: Math.exp(-0.5 * ((x - MU) / se) ** 2) / (se * Math.sqrt(2 * Math.PI)) };
+  });
+  return (
+    <div className="interactive-graph">
+      <div className="slider-row">
+        <label>標本サイズ n = {n}</label>
+        <input type="range" min={0} max={STEPS.length - 1} step={1} value={idx} onChange={e => setIdx(Number(e.target.value))} />
+      </div>
+      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>縦軸：確率密度　横軸：標本平均（cm）</p>
+      <ResponsiveContainer width="100%" height={200}>
+        <AreaChart data={data} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+          <XAxis dataKey="x" type="number" domain={[150, 186]} ticks={[150, 156, 162, 168, 174, 180, 186]} fontSize={12} />
+          <YAxis domain={[0, 0.4]} ticks={[0, 0.1, 0.2, 0.3, 0.4]} fontSize={12} />
+          <Area type="monotone" dataKey="y" stroke="var(--primary)" fill="var(--primary)" fillOpacity={0.15} dot={false} isAnimationActive={false} />
+          <ReferenceLine x={MU} stroke="#b91c1c" strokeDasharray="3 3" />
+        </AreaChart>
+      </ResponsiveContainer>
+      <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.7 }}>
+        標準誤差 σ/√n = 6/√{n} = <strong>{Number(se.toFixed(2))} cm</strong>。n = 1 は1人の身長そのものの分布（正規分布と仮定）で、n を増やすほど標本平均は母平均 168 cm（赤い線）の近くに集まります。
       </p>
     </div>
   );
@@ -99,7 +133,10 @@ function ConfidenceIntervalGraph() {
             </g>
           );
         })}
-        <text x={W / 2} y={H - 30} textAnchor="middle" fontSize="14" fill="#555">身長（cm）</text>
+        {[164, 166, 168, 170, 172].map((v) => (
+          <text key={v} x={X(v)} y={H - 32} textAnchor="middle" fontSize="14" fill="#555">{v}</text>
+        ))}
+        <text x={W - padR} y={H - 32} textAnchor="end" fontSize="14" fill="#555">cm</text>
         <text x={W / 2} y={H - 10} textAnchor="middle" fontSize="14" fill="#555">点＝標本平均、横棒＝95%信頼区間</text>
       </svg>
       <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.7 }}>
@@ -124,7 +161,7 @@ function ProportionCIGraph() {
   const baseN = 200;
   const baseHalf = 1.96 * Math.sqrt((PHAT * (1 - PHAT)) / baseN);
 
-  const W = 360, H = 150, padL = 30, padR = 30, midY = 70;
+  const W = 340, H = 140, padL = 24, padR = 24, midY = 66;
   const X = (v: number) => padL + (v * (W - padL - padR));
 
   return (
@@ -143,15 +180,16 @@ function ProportionCIGraph() {
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="標本サイズnを変えたときの母比率95%信頼区間の幅の変化（p̂=0.4で固定）">
         <line x1={padL} y1={midY + 34} x2={W - padR} y2={midY + 34} stroke="#cbd5e1" strokeWidth="1" />
         {[0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => (
-          <text key={v} x={X(v)} y={midY + 48} textAnchor="middle" fontSize="10" fill="#94a3b8">{v}</text>
+          <text key={v} x={X(v)} y={midY + 52} textAnchor="middle" fontSize="14" fill="#64748b">{v}</text>
         ))}
         {/* 参考：本文の例（n=200）の幅を薄く表示 */}
         <line x1={X(PHAT - baseHalf)} y1={midY - 18} x2={X(PHAT + baseHalf)} y2={midY - 18} stroke="#cbd5e1" strokeWidth="6" strokeLinecap="round" />
-        <text x={W / 2} y={midY - 26} textAnchor="middle" fontSize="10" fill="#94a3b8">参考：本文の例（n=200）</text>
+        <text x={W / 2} y={midY - 30} textAnchor="middle" fontSize="14" fill="#64748b">灰色：本文の例（n=200）の幅</text>
+        <text x={W / 2} y={H - 2} textAnchor="middle" fontSize="14" fill="#64748b">母比率（割合）</text>
         {/* 現在のn */}
         <line x1={X(PHAT - half)} y1={midY} x2={X(PHAT + half)} y2={midY} stroke="var(--primary)" strokeWidth="10" strokeLinecap="round" />
         <circle cx={X(PHAT)} cy={midY} r="3" fill="#16324a" />
-        <text x={X(PHAT)} y={midY + 20} textAnchor="middle" fontSize="11" fontWeight={700} fill="#16324a">p̂={PHAT}</text>
+        <text x={X(PHAT)} y={midY + 24} textAnchor="middle" fontSize="14" fontWeight={700} fill="#16324a">p̂={PHAT}</text>
       </svg>
       <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.7 }}>
         95%信頼区間：<strong>{PHAT.toFixed(2)} ± {half.toFixed(3)}</strong>（幅 {(2 * half).toFixed(3)}）。
@@ -194,9 +232,10 @@ function LawOfLargeNumbersGraph() {
           振り直す
         </button>
       </div>
+      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>縦軸：3以下が出た割合　横軸：振った回数</p>
       <ResponsiveContainer width="100%" height={200}>
-        <LineChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-          <XAxis dataKey="trial" fontSize={11} />
+        <LineChart data={data} margin={{ top: 8, right: 16, left: -16, bottom: 0 }}>
+          <XAxis dataKey="trial" type="number" domain={[0, n]} fontSize={11} />
           <YAxis domain={[0, 1]} fontSize={11} />
           <Tooltip formatter={(v) => Number(v).toFixed(3)} labelFormatter={(l) => `${l}回目まで`} />
           <ReferenceLine y={0.5} stroke="#b91c1c" strokeDasharray="4 3" label={{ value: '理論値 0.5', position: 'insideTopRight', fontSize: 11, fill: '#b91c1c' }} />
@@ -237,10 +276,11 @@ function BinomialGraph() {
         <label>成功確率 p = {p}</label>
         <input type="range" min="0.1" max="0.9" step="0.1" value={p} onChange={e => setP(Number(e.target.value))} />
       </div>
-      <ResponsiveContainer width="100%" height={200}>
-        <BarChart data={data}>
-          <XAxis dataKey="k" label={{ value: '成功回数 k', position: 'insideBottom', offset: -5 }} />
-          <YAxis />
+      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>縦軸：確率 P(X=k)</p>
+      <ResponsiveContainer width="100%" height={220}>
+        <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 18 }}>
+          <XAxis dataKey="k" fontSize={12} label={{ value: '成功回数 k', position: 'insideBottom', offset: -12, fontSize: 12 }} />
+          <YAxis fontSize={12} tickFormatter={(v) => Number(v).toFixed(2)} />
           <Tooltip formatter={(v) => typeof v === 'number' ? v.toFixed(4) : String(v)} />
           <Bar dataKey="prob" fill="var(--primary)" fillOpacity={0.7} />
         </BarChart>
@@ -274,16 +314,17 @@ function HistogramGraph() {
         <label>サンプルサイズ n = {n}</label>
         <input type="range" min="10" max="200" step="10" value={n} onChange={e => setN(Number(e.target.value))} />
       </div>
-      <ResponsiveContainer width="100%" height={200}>
-        <BarChart data={data}>
-          <XAxis dataKey="range" />
-          <YAxis />
+      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>縦軸：度数（個）　横軸：値（目盛りは階級の下限、幅0.5）</p>
+      <ResponsiveContainer width="100%" height={220}>
+        <BarChart data={data} barCategoryGap={0} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
+          <XAxis dataKey="range" fontSize={11} interval={0} />
+          <YAxis fontSize={12} allowDecimals={false} />
           <Tooltip />
-          <Bar dataKey="count" fill="var(--primary)" fillOpacity={0.7} />
+          <Bar dataKey="count" fill="var(--primary)" fillOpacity={0.7} stroke="#fff" strokeWidth={1} />
         </BarChart>
       </ResponsiveContainer>
       <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-        n を増やすほど、ヒストグラムはもとの分布の形（ここでは正規分布）に近づきます。データそのものが正規分布になるわけではありません（平均の分布の話は 3.3 の中心極限定理）
+        n を増やすほど、ヒストグラムはもとの分布の形（ここでは正規分布）に近づきます。データそのものが正規分布になるわけではありません（平均の分布の話は「中心極限定理と二項分布の正規近似」のモジュール）
       </p>
     </div>
   );
@@ -299,19 +340,23 @@ function ScatterGraph() {
     const u1 = rng() + 0.0001, u2 = rng();
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   };
-  const data = Array.from({ length: 50 }, () => {
-    const x = bm();
-    const y = r * x + Math.sqrt(1 - r * r) * bm();
-    return { x: parseFloat(x.toFixed(2)), y: parseFloat(y.toFixed(2)) };
-  });
+  const raw = Array.from({ length: 50 }, () => [bm(), bm()]);
+  // x と誤差を平均0・分散1にそろえ、誤差から x の成分を除く。これで表示中の点の相関係数が r に一致し、直線 y = r·x が最小二乗直線になる
+  const std = (a: number[]) => { const m = a.reduce((s, v) => s + v, 0) / a.length; const d = Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); return a.map(v => (v - m) / d); };
+  const zx = std(raw.map(p => p[0]));
+  const zn = std(raw.map(p => p[1]));
+  const proj = zn.reduce((s, v, i) => s + v * zx[i], 0) / zn.length;
+  const ze = std(zn.map((v, i) => v - proj * zx[i]));
+  const data = zx.map((x, i) => ({ x: parseFloat(x.toFixed(3)), y: parseFloat((r * x + Math.sqrt(1 - r * r) * ze[i]).toFixed(3)) }));
   return (
     <div className="interactive-graph">
       <div className="slider-row">
         <label>相関係数 r = {r}</label>
         <input type="range" min="-1" max="1" step="0.1" value={r} onChange={e => setR(Number(e.target.value))} />
       </div>
+      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>縦軸：y　横軸：x（どちらも平均0・標準偏差1にそろえた50点）</p>
       <ResponsiveContainer width="100%" height={220}>
-        <ScatterChart margin={{ top: 10, right: 12, bottom: 4, left: -8 }}>
+        <ScatterChart margin={{ top: 10, right: 12, bottom: 4, left: -24 }}>
           <XAxis type="number" dataKey="x" domain={[-3, 3]} tickFormatter={v => v.toFixed(0)} />
           <YAxis type="number" dataKey="y" domain={[-3, 3]} tickFormatter={v => v.toFixed(0)} />
           <ZAxis range={[36, 36]} />
@@ -331,6 +376,7 @@ function ScatterGraph() {
 export const InteractiveGraph: React.FC<Props> = ({ type }) => {
   switch (type) {
     case 'ci': return <ConfidenceIntervalGraph />;
+    case 'semean': return <SampleMeanGraph />;
     case 'proportion-ci': return <ProportionCIGraph />;
     case 'lln': return <LawOfLargeNumbersGraph />;
     case 'normal': return <NormalGraph />;

@@ -239,7 +239,7 @@ function App() {
               </div>
             );
             if (part === '[[ci]]') {
-              const muX = 176, n = 20, half = 30, top = 20, gap = 6.6;
+              const muX = 150, n = 20, half = 30, top = 28, gap = 6.6;
               let seed = 13;
               const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
               const bars = Array.from({ length: n }, (_, i) => {
@@ -252,7 +252,7 @@ function App() {
                 <figure key={key} className="g3-figure">
                   <svg viewBox={`0 0 340 ${H + 20}`} role="img" aria-label="信頼区間の被覆：多数の95%信頼区間のうち約95%が母平均を含む" className="g3-fig-svg">
                     <line x1={muX} y1={top - 8} x2={muX} y2={H} stroke="#334155" strokeWidth={1.4} strokeDasharray="4 3" />
-                    <text x={muX} y={top - 13} textAnchor="middle" fontSize={13} fontWeight={700} fill="#334155">母平均 μ</text>
+                    <text x={muX} y={14} textAnchor="middle" fontSize={13} fontWeight={700} fill="#334155">母平均 μ</text>
                     {bars.map((b, i) => {
                       const col = b.miss ? '#dc2626' : 'var(--primary)';
                       return (
@@ -264,7 +264,7 @@ function App() {
                         </g>
                       );
                     })}
-                    <text x={muX + 78} y={bars[6].y + 4} fontSize={12} fontWeight={700} fill="#b91c1c">← μを外した区間</text>
+                    <text x={muX + 76} y={bars[6].y + 4} fontSize={12} fontWeight={700} fill="#b91c1c">← μを外した区間</text>
                   </svg>
                   <figcaption className="g3-fig-cap">
                     「95%信頼区間」の正しい意味。同じ調査を何度も行うと、標本ごとに少しずつ違う区間ができる。このうち<strong>約95%が母平均 μ を含み、約5%（20回に1回ほど）は外す（赤）</strong>。だから「この1本の区間に μ が入る確率が95%」ではなく「この作り方をくり返すと95%の区間が μ を含む」が正確な言い方。
@@ -274,10 +274,10 @@ function App() {
             }
             if (part === '[[rejection]]') {
               const cxc = 170, yb = 116, ph = 84, sc = 46; // x in ~[-3.4,3.4]
-              const c = 2.0;
+              const c = 2.064; // 本文の例：自由度24の両側5%
               const px = (x: number) => cxc + x * sc;
               const py = (y: number) => yb - y * ph;
-              const f = (x: number) => Math.exp(-(x * x) / 2);
+              const f = (x: number) => Math.pow(1 + (x * x) / 24, -12.5); // 自由度24のt分布の形
               const build = (from: number, to: number) => {
                 let pts = `${px(from).toFixed(1)},${yb} `;
                 for (let x = from; x <= to + 1e-9; x += 0.1) pts += `${px(x).toFixed(1)},${py(f(x)).toFixed(1)} `;
@@ -288,7 +288,7 @@ function App() {
               for (let x = -3.4; x <= 3.4001; x += 0.1) curve += `${px(x).toFixed(1)},${py(f(x)).toFixed(1)} `;
               return (
                 <figure key={key} className="g3-figure">
-                  <svg viewBox="0 0 340 178" role="img" aria-label="仮説検定の棄却域：両裾の赤い領域が棄却域、中央が採択域" className="g3-fig-svg">
+                  <svg viewBox="0 0 340 180" role="img" aria-label="本文の例の棄却域：自由度24のt分布で、±2.064より外側が棄却域。t=−2.5は左の棄却域に入る" className="g3-fig-svg">
                     <polygon points={build(-3.4, -c)} fill="#dc2626" fillOpacity={0.45} />
                     <polygon points={build(-c, c)} fill="var(--primary)" fillOpacity={0.12} />
                     <polygon points={build(c, 3.4)} fill="#dc2626" fillOpacity={0.45} />
@@ -298,15 +298,19 @@ function App() {
                     <line x1={px(c)} y1={yb} x2={px(c)} y2={py(f(c)) - 4} stroke="#b91c1c" strokeWidth={1.3} strokeDasharray="3 2" />
                     <text x={cxc} y={py(0.42)} textAnchor="middle" fontSize={13} fontWeight={700} fill="var(--primary-hover)">採択域</text>
                     <text x={cxc} y={py(0.42) + 16} textAnchor="middle" fontSize={12} fill="#64748b">H₀を棄却しない（95%）</text>
-                    <text x={px(-2.7)} y={py(0.05) - 5} textAnchor="middle" fontSize={12} fontWeight={700} fill="#b91c1c">棄却域</text>
+                    <text x={px(-3.0)} y={py(0.05) - 5} textAnchor="middle" fontSize={12} fontWeight={700} fill="#b91c1c">棄却域</text>
                     <text x={px(2.7)} y={py(0.05) - 5} textAnchor="middle" fontSize={12} fontWeight={700} fill="#b91c1c">棄却域</text>
-                    <text x={px(-c)} y={yb + 18} textAnchor="middle" fontSize={12} fill="#334155">−臨界値</text>
-                    <text x={px(c)} y={yb + 18} textAnchor="middle" fontSize={12} fill="#334155">＋臨界値</text>
+                    <text x={px(-c)} y={yb + 18} textAnchor="middle" fontSize={12} fill="#334155">−2.064</text>
+                    <text x={px(c)} y={yb + 18} textAnchor="middle" fontSize={12} fill="#334155">＋2.064</text>
                     <text x={px(-2.7)} y={yb + 33} textAnchor="middle" fontSize={12} fill="#b91c1c">2.5%</text>
                     <text x={px(2.7)} y={yb + 33} textAnchor="middle" fontSize={12} fill="#b91c1c">2.5%</text>
+                    <line x1={px(-2.5)} y1={yb} x2={px(-2.5)} y2={40} stroke="#0f172a" strokeWidth={1.8} />
+                    <circle cx={px(-2.5)} cy={yb} r={3.5} fill="#0f172a" />
+                    <text x={px(-2.5)} y={33} textAnchor="middle" fontSize={13} fontWeight={700} fill="#0f172a">t=−2.5</text>
+                    <text x={cxc} y={yb + 56} textAnchor="middle" fontSize={12} fill="#64748b">横軸：検定統計量 t</text>
                   </svg>
                   <figcaption className="g3-fig-cap">
-                    有意水準5%の両側検定のイメージ。分布の両裾にある赤い部分が<strong>棄却域</strong>（各2.5%）。検定統計量がこの赤い領域に入るほど「偶然では起こりにくい」ので、帰無仮説 H₀ を棄却する。中央の広い部分（採択域）に入れば「偶然の範囲」として H₀ を棄却しない。臨界値がその境目。
+                    本文の例（自由度24、有意水準5%の両側検定）。分布の両裾にある赤い部分が<strong>棄却域</strong>（各2.5%）。検定統計量がこの赤い領域に入るほど「偶然では起こりにくい」ので、帰無仮説 H₀ を棄却する。中央の広い部分（採択域）に入れば「偶然の範囲」として H₀ を棄却しない。境目の値（臨界値）は±2.064。本文の t=−2.5 は左の赤い領域に入るので、H₀ を棄却する。
                   </figcaption>
                 </figure>
               );
@@ -441,7 +445,7 @@ function App() {
               );
             }
             if (part === '[[skewmean]]') {
-              const x0 = 22, pw = 300, baseY = 84, top = 22;
+              const x0 = 22, pw = 300, baseY = 112, top = 50;
               const f = (t: number) => t * t * Math.exp(-1.1 * t);
               const N = 80, tmax = 7;
               const fs = Array.from({ length: N + 1 }, (_, k) => f((k / N) * tmax));
@@ -455,14 +459,14 @@ function App() {
               };
               return (
                 <figure key={key} className="g3-figure">
-                  <svg viewBox="0 0 344 116" role="img" aria-label="右に歪んだ分布での最頻値・中央値・平均の位置関係" className="g3-fig-svg">
+                  <svg viewBox="0 0 344 140" role="img" aria-label="右に歪んだ分布での最頻値・中央値・平均の位置関係" className="g3-fig-svg">
                     <polygon points={`${X(0).toFixed(1)},${baseY} ${pts} ${X(tmax).toFixed(1)},${baseY}`} fill="var(--primary)" fillOpacity={0.1} />
                     <polyline points={pts} fill="none" stroke="var(--primary)" strokeWidth={2} />
                     <line x1={x0} y1={baseY} x2={x0 + pw} y2={baseY} stroke="#cbd5e1" strokeWidth={1} />
-                    {vline(1.82, '#12864b', '最頻値', 16)}
-                    {vline(2.30, '#5b8def', '中央値', 34)}
-                    {vline(2.73, '#e0607e', '平均', 16)}
-                    <text x={x0 + pw} y={103} textAnchor="end" fontSize={13} fill="#64748b">値 →（右に長い裾）</text>
+                    {vline(1.82, '#12864b', '最頻値', 18)}
+                    {vline(2.43, '#2563eb', '中央値', 36)}
+                    {vline(2.73, '#be185d', '平均', 18)}
+                    <text x={x0 + pw} y={132} textAnchor="end" fontSize={13} fill="#64748b">値 →（右に長い裾）</text>
                   </svg>
                   <figcaption className="g3-fig-cap">
                     右に歪んだ分布（少数の大きな値が右の裾を作る）では、山の頂上が<strong>最頻値</strong>、真ん中が<strong>中央値</strong>、裾に引っぱられて右に寄るのが<strong>平均</strong>。この順で「最頻値 ≤ 中央値 ≤ 平均」になる。左右対称の分布なら三つは同じ位置に重なる。
@@ -508,7 +512,7 @@ function App() {
               panels.forEach((p) => {
                 nodes.push(<text key={p.title + 't'} x={p.cx + pw / 2} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill="#334155">{p.title}</text>);
                 nodes.push(<rect key={p.title + 'r'} x={p.cx} y={py} width={pw} height={ph} rx={6} fill="none" stroke="#cbd5e1" strokeWidth={1} />);
-                if (p.title === '層化') for (let b = 0; b < 3; b++) nodes.push(<rect key={p.title + 'b' + b} x={p.cx} y={py + b * (ph / 3)} width={pw} height={ph / 3} fill={b % 2 ? 'var(--primary)' : '#f59e0b'} fillOpacity={0.06} />);
+                if (p.title === '層化') for (let b = 0; b < 3; b++) nodes.push(<rect key={p.title + 'b' + b} x={p.cx} y={py + b * (ph / 3)} width={pw} height={ph / 3} fill={b % 2 ? 'var(--primary)' : '#f59e0b'} fillOpacity={0.16} />);
                 if (p.title === 'クラスター') { nodes.push(<rect key={p.title + 'k0'} x={p.cx + 4} y={py + 6} width={40} height={38} rx={4} fill="var(--primary)" fillOpacity={0.14} stroke="var(--primary)" strokeWidth={1.2} />); nodes.push(<rect key={p.title + 'k1'} x={p.cx + pw / 2 + 4} y={py + ph / 2 - 2} width={40} height={38} rx={4} fill="var(--primary)" fillOpacity={0.14} stroke="var(--primary)" strokeWidth={1.2} />); }
                 for (let i = 0; i < 26; i++) {
                   const dx = p.cx + 8 + rnd() * (pw - 16), dy = py + 8 + rnd() * (ph - 16);
@@ -538,12 +542,13 @@ function App() {
               const raw: number[] = [];
               for (let t = 0; t < N; t++) raw.push(1 + 0.05 * t + 0.6 * Math.sin((2 * Math.PI * t) / 12) + (rnd() - 0.5) * 0.7);
               const half = 2;
-              const ma = raw.map((_, t) => { let s = 0, c = 0; for (let j = -half; j <= half; j++) { if (t + j >= 0 && t + j < N) { s += raw[t + j]; c++; } } return s / c; });
+              // 5項移動平均。前後2点がそろわない両端は計算しない
+              const ma = raw.slice(half, N - half).map((_, i) => raw.slice(i, i + 2 * half + 1).reduce((s, v) => s + v, 0) / (2 * half + 1));
               const all = raw.concat(ma), mn = Math.min(...all), mx = Math.max(...all);
               const sx = (t: number) => x0 + (t / (N - 1)) * plotW;
               const sy = (v: number) => y0 + plotH - ((v - mn) / (mx - mn)) * plotH;
               const rawPoly = raw.map((v, t) => `${sx(t).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
-              const maPoly = ma.map((v, t) => `${sx(t).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
+              const maPoly = ma.map((v, t) => `${sx(t + half).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
               return (
                 <figure key={key} className="g3-figure">
                   <svg viewBox="0 0 328 220" role="img" aria-label="時系列：ぎざぎざの生データと、なめらかな移動平均のトレンド線" className="g3-fig-svg">
@@ -551,13 +556,16 @@ function App() {
                     <polyline points={rawPoly} fill="none" stroke="#94a3b8" strokeWidth={1.3} />
                     {raw.map((v, t) => <circle key={t} cx={sx(t)} cy={sy(v)} r={1.7} fill="#94a3b8" />)}
                     <polyline points={maPoly} fill="none" stroke="var(--primary)" strokeWidth={2.8} />
+                    <line x1={x0} y1={y0 + plotH} x2={x0} y2={y0} stroke="#cbd5e1" strokeWidth={1} />
+                    <text x={x0 - 14} y={y0 + plotH / 2} textAnchor="middle" fontSize={13} fill="#64748b" transform={`rotate(-90 ${x0 - 14} ${y0 + plotH / 2})`}>値</text>
+                    <text x={x0 + plotW} y={y0 + plotH + 16} textAnchor="end" fontSize={13} fill="#64748b">時間（月）→</text>
                     <line x1={x0} y1={y0 + plotH + 20} x2={x0 + 18} y2={y0 + plotH + 20} stroke="#94a3b8" strokeWidth={1.3} />
                     <text x={x0 + 22} y={y0 + plotH + 25} fontSize={13} fill="#64748b">生データ（ノイズ）</text>
                     <line x1={x0} y1={y0 + plotH + 44} x2={x0 + 18} y2={y0 + plotH + 44} stroke="var(--primary)" strokeWidth={2.8} />
-                    <text x={x0 + 22} y={y0 + plotH + 49} fontSize={13} fill="var(--primary)">移動平均＝トレンド</text>
+                    <text x={x0 + 22} y={y0 + plotH + 49} fontSize={13} fill="var(--primary)">5項移動平均（両端は計算できない）</text>
                   </svg>
                   <figcaption className="g3-fig-cap">
-                    生データ（灰）は短期のノイズで上下にぎざぎざ揺れて、長期の傾向が見えにくい。各点を「前後数点の平均」に置きかえる移動平均（色つき）を取ると、ノイズが打ち消し合ってなめらかになり、右肩上がりのトレンドがはっきり見える。
+                    生データ（灰）は短期のノイズで上下にぎざぎざ揺れて、長期の傾向が見えにくい。各点を「その点と前後2点ずつ、合わせて5点の平均」に置きかえる移動平均（色つき）を取ると、ノイズが打ち消し合ってなめらかになり、右肩上がりのトレンドがはっきり見える。
                   </figcaption>
                 </figure>
               );
@@ -580,7 +588,7 @@ function App() {
             );
             if (part === '[[bayes-tree]]') return (
               <figure key={key} className="g3-figure">
-                <svg viewBox="0 0 380 300" role="img" aria-label="ベイズの定理の樹形図：病気1%・検査の感度90%・偽陽性率5%から、陽性と出た人のうち本当に病気の人の割合を求める" className="g3-fig-svg">
+                <svg viewBox="0 0 380 310" role="img" aria-label="ベイズの定理の樹形図：病気1%・検査の感度90%・偽陽性率5%から、陽性と出た人のうち本当に病気の人の割合を求める" className="g3-fig-svg">
                   <circle cx={20} cy={115} r={4} fill="#334155" />
                   <line x1={20} y1={115} x2={110} y2={45} stroke="#94a3b8" strokeWidth={1.5} />
                   <line x1={20} y1={115} x2={110} y2={185} stroke="#94a3b8" strokeWidth={1.5} />
@@ -593,22 +601,23 @@ function App() {
                   <line x1={110} y1={185} x2={230} y2={155} stroke="#94a3b8" strokeWidth={1.5} />
                   <line x1={110} y1={185} x2={230} y2={215} stroke="#94a3b8" strokeWidth={1.5} />
                   <text x={175} y={22} textAnchor="middle" fontSize={14} fill="#334155">陽性 90%</text>
-                  <text x={175} y={68} textAnchor="middle" fontSize={14} fill="#94a3b8">陰性 10%</text>
+                  <text x={175} y={68} textAnchor="middle" fontSize={14} fill="#64748b">陰性 10%</text>
                   <text x={175} y={162} textAnchor="middle" fontSize={14} fill="#334155">陽性 5%</text>
-                  <text x={175} y={208} textAnchor="middle" fontSize={14} fill="#94a3b8">陰性 95%</text>
+                  <text x={175} y={208} textAnchor="middle" fontSize={14} fill="#64748b">陰性 95%</text>
                   <circle cx={230} cy={15} r={5} fill="var(--primary)" />
                   <text x={240} y={19} textAnchor="start" fontSize={14} fontWeight={800} fill="var(--primary)">0.9%（病気×陽性）</text>
                   <circle cx={230} cy={75} r={4} fill="#cbd5e1" />
-                  <text x={240} y={79} textAnchor="start" fontSize={14} fill="#94a3b8">0.1%</text>
+                  <text x={240} y={79} textAnchor="start" fontSize={14} fill="#64748b">0.1%</text>
                   <circle cx={230} cy={155} r={5} fill="var(--primary)" />
                   <text x={240} y={159} textAnchor="start" fontSize={14} fontWeight={800} fill="var(--primary)">4.95%（健康×陽性）</text>
                   <circle cx={230} cy={215} r={4} fill="#cbd5e1" />
-                  <text x={240} y={219} textAnchor="start" fontSize={14} fill="#94a3b8">94.05%</text>
-                  <text x={190} y={247} textAnchor="middle" fontSize={14} fontWeight={700} fill="#334155">検査結果が「陽性」だった人（0.9%＋4.95%＝5.85%）の内訳</text>
-                  <rect x={40} y={254} width={46.2} height={22} fill="var(--primary)" />
-                  <rect x={86.2} y={254} width={253.8} height={22} fill="#fca5a5" />
-                  <text x={63} y={288} textAnchor="middle" fontSize={14} fontWeight={700} fill="var(--primary)">本当に病気 15.4%</text>
-                  <text x={213} y={288} textAnchor="middle" fontSize={14} fontWeight={700} fill="#b91c1c">偽陽性（健康） 84.6%</text>
+                  <text x={240} y={219} textAnchor="start" fontSize={14} fill="#64748b">94.05%</text>
+                  <text x={190} y={240} textAnchor="middle" fontSize={14} fontWeight={700} fill="#334155">検査結果が「陽性」だった人の内訳</text>
+                  <text x={190} y={257} textAnchor="middle" fontSize={14} fill="#334155">（全体の0.9%＋4.95%＝5.85%）</text>
+                  <rect x={40} y={264} width={46.2} height={22} fill="var(--primary)" />
+                  <rect x={86.2} y={264} width={253.8} height={22} fill="#fca5a5" />
+                  <text x={70} y={302} textAnchor="middle" fontSize={14} fontWeight={700} fill="var(--primary)">本当に病気 15.4%</text>
+                  <text x={253} y={302} textAnchor="middle" fontSize={14} fontWeight={700} fill="#b91c1c">偽陽性（健康） 84.6%</text>
                 </svg>
                 <figcaption className="g3-fig-cap">
                   病気の人が1%・検査の感度（病気を正しく陽性にする率）が90%・偽陽性率（健康なのに陽性になる率）が5%のとき、<strong>「陽性」の枝は2本ある</strong>（病気から来た枝と健康から来た枝）。陽性と出た人 5.85% のうち、本当に病気なのは 0.9%（15.4%）だけで、残り 84.6% は健康なのに陽性が出た偽陽性。<strong>珍しい病気ほど、陽性でも大半は偽陽性になる</strong>というのが、ベイズの定理が教える核心。
@@ -621,11 +630,13 @@ function App() {
               const noise = [0.3, -0.6, 0.8, -0.2, 0.5, -0.9, 0.1, 0.7, -0.4, 0.9, -0.7, 0.2];
               const rValues = [0.9, 0.5, 0, -0.5, -0.9];
               const panelW = 58, panelH = 58, gap = 8, x0 = 4, topY = 8;
-              const genPoints = (r: number) => xs.map((x, i) => {
-                const xn = (x - 5) / 5;
-                const yn = r * xn + Math.sqrt(1 - r * r) * noise[i];
-                return { x, y: 5 + yn * 4.2 };
-              });
+              // x と noise を平均0・分散1にし、noise から x の成分を除く。こうすると各パネルの相関係数がラベルの r と一致する
+              const std = (a: number[]) => { const m = a.reduce((s, v) => s + v, 0) / a.length; const d = Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); return a.map(v => (v - m) / d); };
+              const zx = std(xs);
+              const zn = std(noise);
+              const proj = zn.reduce((s, v, i) => s + v * zx[i], 0) / zn.length;
+              const ze = std(zn.map((v, i) => v - proj * zx[i]));
+              const genPoints = (r: number) => zx.map((x, i) => ({ x: 5 + x * 2.5, y: 5 + (r * x + Math.sqrt(1 - r * r) * ze[i]) * 2.1 }));
               const toSx = (px: number, v: number) => px + (v / 10) * panelW;
               const toSy = (v: number) => topY + panelH - (v / 10) * panelH;
               return (
@@ -673,7 +684,7 @@ function App() {
                 return `M ${toX(px0, vMin)},${baseY} L ${pts.join(' L ')} L ${toX(px0, vMax)},${baseY} Z`;
               };
               const pxA = 6, pxB = 184;
-              const seSpread = 0.05; // 図解用の見やすさ優先の幅（実際のSE=0.035とは厳密一致させない）
+              const seSpread = 0.035; // 本文の例の SE（√(0.5×0.5/200)≒0.0354）
               return (
                 <figure key={key} className="g3-figure">
                   <svg viewBox="0 0 340 158" role="img" aria-label="信頼区間はp̂を中心に、検定はp0を中心に分布を考える" className="g3-fig-svg">
@@ -688,35 +699,41 @@ function App() {
                     <path d={toPath(pxB, 0.50, seSpread)} fill="#f59e0b" fillOpacity={0.16} stroke="#d97706" strokeWidth={1.6} />
                     <line x1={toX(pxB, 0.50)} y1={baseY} x2={toX(pxB, 0.50)} y2={topY} stroke="#d97706" strokeWidth={2} strokeDasharray="3,2" />
                     <text x={toX(pxB, 0.50)} y={topY - 6} textAnchor="middle" fontSize={13} fontWeight={800} fill="#b45309">p₀=0.50</text>
-                    <line x1={toX(pxB, 0.55)} y1={baseY} x2={toX(pxB, 0.55)} y2={baseY - 14} stroke="#334155" strokeWidth={1.6} />
-                    <circle cx={toX(pxB, 0.55)} cy={baseY - 14} r={2.6} fill="#334155" />
-                    <text x={toX(pxB, 0.55)} y={baseY - 21} textAnchor="middle" fontSize={12} fontWeight={700} fill="#334155">観測値p̂=0.55</text>
+                    <line x1={toX(pxB, 0.55)} y1={baseY} x2={toX(pxB, 0.55)} y2={baseY - 40} stroke="#334155" strokeWidth={1.6} />
+                    <circle cx={toX(pxB, 0.55)} cy={baseY - 40} r={2.6} fill="#334155" />
+                    <text x={toX(pxB, 0.55) + 6} y={baseY - 48} fontSize={12} fontWeight={700} fill="#334155">観測値</text>
+                    <text x={toX(pxB, 0.55) + 6} y={baseY - 34} fontSize={12} fontWeight={700} fill="#334155">p̂=0.55</text>
                     <line x1={pxB} y1={baseY} x2={pxB + panelW} y2={baseY} stroke="#94a3b8" strokeWidth={1} />
                     <text x={pxB + panelW / 2} y={baseY + 17} textAnchor="middle" fontSize={12} fontWeight={700} fill="#334155">検定：p₀が中心</text>
                     <text x={pxB + panelW / 2} y={baseY + 33} textAnchor="middle" fontSize={12} fill="#64748b">SEには仮定したp₀を使う</text>
                   </svg>
                   <figcaption className="g3-fig-cap">
-                    同じ標本データ（p̂=0.55）でも、目的が違えば分布の中心が変わる。<strong>信頼区間</strong>は「p が何かわからないから推定する」ので、分布の中心を手元の p̂ に置く（左）。<strong>検定</strong>は「H₀: p=p₀ が正しいと仮定した世界」を考えるので、分布の中心を仮定した p₀ に置く（右）。右の図で観測値 p̂ が中心からどれだけ離れているかが、検定統計量 z の大きさそのもの。
+                    同じ標本データ（p̂=0.55）でも、目的が違えば分布の中心が変わる。<strong>信頼区間</strong>は「p が何かわからないから推定する」ので、分布の中心を手元の p̂ に置く（左）。<strong>検定</strong>は「H₀: p=p₀ が正しいと仮定した世界」を考えるので、分布の中心を仮定した p₀ に置く（右）。右の図で観測値 p̂ が中心 p₀ からどれだけ離れているかを、標準誤差の何個分かで表したものが検定統計量 z。
                   </figcaption>
                 </figure>
               );
             }
             if (part === '[[clt-stages]]') {
               // CLT：母集団が歪んでいても n が増えると標本平均の分布が正規に近づき、幅も狭まる（イメージ図・実シミュレーションではない）
-              const stages: { label: string; h: number[] }[] = [
-                { label: '母集団', h: [0.30, 0.60, 1.00, 0.70, 0.40, 0.25, 0.15] },
-                { label: 'n=2', h: [0.15, 0.40, 0.85, 1.00, 0.60, 0.30, 0.12] },
-                { label: 'n=5', h: [0.05, 0.25, 0.75, 1.00, 0.70, 0.30, 0.08] },
-                { label: 'n=30', h: [0.01, 0.08, 0.50, 1.00, 0.48, 0.08, 0.01] },
-              ];
-              const bins = 7, pw = 74, gap = 10, ph = 54, baseY = 68, x0 = 4;
+              // 母集団（0〜6の値の確率）を n 回たたみ込んで、標本平均の分布を計算する。横軸は4枚とも同じ 0〜6
+              const w = [0.30, 0.60, 1.00, 0.70, 0.40, 0.25, 0.15];
+              const tot = w.reduce((s, v) => s + v, 0);
+              const pop = w.map(v => v / tot);
+              const sumDist = (n: number) => { let d = [1]; for (let k = 0; k < n; k++) { const e = new Array(d.length + 6).fill(0); d.forEach((a, i) => pop.forEach((b, j) => { e[i + j] += a * b; })); d = e; } return d; };
+              const stages = [{ label: '母集団', n: 1 }, { label: 'n=2', n: 2 }, { label: 'n=5', n: 5 }, { label: 'n=30', n: 30 }];
+              const pw = 74, gap = 10, ph = 54, baseY = 68, x0 = 4;
               const nodes: React.ReactNode[] = [];
               stages.forEach((s, si) => {
                 const px = x0 + si * (pw + gap);
-                s.h.forEach((hv, i) => {
-                  const bw = pw / bins;
-                  const bh = hv * ph;
-                  nodes.push(<rect key={`${si}-${i}`} x={px + i * bw + 0.6} y={baseY - bh} width={bw - 1.2} height={bh} fill={si === 0 ? '#f59e0b' : 'var(--primary)'} fillOpacity={0.75} />);
+                const d = sumDist(s.n);
+                const mx = Math.max(...d);
+                const step = pw / 7; // 値1つ分の幅
+                const bw = step / s.n;
+                d.forEach((v, i) => {
+                  const bh = (v / mx) * ph;
+                  if (bh < 0.3) return;
+                  const cx = px + (i / s.n + 0.5) * step;
+                  nodes.push(<rect key={`${si}-${i}`} x={cx - bw / 2} y={baseY - bh} width={s.n > 5 ? bw : bw * 0.8} height={bh} fill={si === 0 ? '#f59e0b' : 'var(--primary)'} fillOpacity={0.8} />);
                 });
                 nodes.push(<line key={`${si}-b`} x1={px} y1={baseY} x2={px + pw} y2={baseY} stroke="#cbd5e1" strokeWidth={1} />);
                 nodes.push(<text key={`${si}-l`} x={px + pw / 2} y={baseY + 17} textAnchor="middle" fontSize={14} fontWeight={700} fill="#475569">{s.label}</text>);
@@ -725,7 +742,7 @@ function App() {
                 <figure key={key} className="g3-figure">
                   <svg viewBox="0 0 340 94" role="img" aria-label="歪んだ母集団でもnが増えると標本平均の分布は正規分布に近づき幅も狭まる" className="g3-fig-svg">{nodes}</svg>
                   <figcaption className="g3-fig-cap">
-                    左端（橙）は右に歪んだ<strong>母集団</strong>そのもの（n=1）。ここから n 個ずつ取って平均した標本平均の分布を並べると、n が増えるほど（1→2→5→30）<strong>形が左右対称の正規分布に近づき</strong>、同時に<strong>幅（ばらつき）も SE=σ/√n にしたがって狭まっていく</strong>のが分かる。母集団の形がどんなに歪んでいても、この収束は起こる（イメージ図。実データのシミュレーションではない）。
+                    左端（橙）は右に歪んだ<strong>母集団</strong>そのもの（n=1）。ここから n 個ずつ取って平均した標本平均の分布を並べると、n が増えるほど（1→2→5→30）<strong>形が左右対称の正規分布に近づき</strong>、同時に<strong>幅（ばらつき）も SE=σ/√n にしたがって狭まっていく</strong>のが分かる。分散が有限な母集団なら、形が歪んでいても同じことが起こる（4枚は左の母集団から計算した分布。横軸は共通で、高さは各図の最大をそろえてある）。
                   </figcaption>
                 </figure>
               );
@@ -734,11 +751,15 @@ function App() {
               // 最小二乗法：残差（縦の距離）とその二乗が最小化の対象であることを可視化
               const toSx = (x: number) => 40 + (x / 10) * 260;
               const toSy = (y: number) => 130 - (y / 10) * 110;
-              const lineY = (x: number) => 2 + 0.7 * x;
               const points = [
                 { x: 1, y: 4 }, { x: 2, y: 3 }, { x: 3.5, y: 6 }, { x: 5, y: 4.5 },
                 { x: 6.5, y: 8 }, { x: 8, y: 6.5 }, { x: 9, y: 8.7 },
               ];
+              // 直線は上の点の最小二乗直線を計算して引く
+              const mx = points.reduce((s, p) => s + p.x, 0) / points.length;
+              const my = points.reduce((s, p) => s + p.y, 0) / points.length;
+              const slope = points.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / points.reduce((s, p) => s + (p.x - mx) ** 2, 0);
+              const lineY = (x: number) => my + slope * (x - mx);
               // 最大の残差（絶対値）を1つ選び、二乗を表す正方形を添える
               const biggest = points.reduce((a, b) => (Math.abs(b.y - lineY(b.x)) > Math.abs(a.y - lineY(a.x)) ? b : a));
               const bigResid = biggest.y - lineY(biggest.x);
@@ -773,7 +794,7 @@ function App() {
                     <text x={toSx(biggest.x) + sqSizePx + 4} y={toSy((biggest.y + lineY(biggest.x)) / 2)} fontSize={13} fontWeight={700} fill="#b91c1c">(Y−Ŷ)²</text>
                   </svg>
                   <figcaption className="g3-fig-cap">
-                    赤い点線が<strong>残差</strong>＝実測値 Y と予測値 Ŷ（直線上の点）の縦の距離。最小二乗法はこの残差を<strong>1つずつ二乗してから全部足した合計</strong>（残差二乗和）を最小にするように直線を引く。二乗すると、プラスとマイナスの残差が打ち消し合わず、大きく外れた点（右の赤い正方形の例）ほど強く効くようになる。
+                    赤い点線が<strong>残差</strong>＝実測値 Y と予測値 Ŷ（直線上の点）の縦の距離。最小二乗法はこの残差を<strong>1つずつ二乗してから全部足した合計</strong>（残差二乗和）を最小にするように直線を引く。二乗すると、プラスとマイナスの残差が打ち消し合わず、大きく外れた点（赤い正方形は、いちばん大きい残差の二乗の例）ほど強く効くようになる。
                   </figcaption>
                 </figure>
               );
@@ -872,7 +893,7 @@ function App() {
         const own = rest.match(/^\*\*([^*]+[：:])\*\*\s*/);
         const label = own ? own[1].replace(/[：:]$/, '') : LINE_MARKERS[markerKey];
         const body = own ? rest.slice(own[0].length) : rest;
-        result.push(<p key={key} className="content-p"><strong style={{ color: '#2563eb' }}>{label}：</strong>{parseInlineContent(body)}</p>);
+        result.push(<p key={key} className="content-p"><strong style={{ color: '#2563eb' }}>{parseInlineContent(label)}：</strong>{parseInlineContent(body)}</p>);
         return;
       }
       result.push(<p key={key} className="content-p">{parseInlineContent(line)}</p>);
@@ -1123,7 +1144,7 @@ function App() {
                 <h2 style={{ margin: '0 0 0.25rem', fontSize: '1.25rem', fontWeight: 800 }}>公式集</h2>
                 <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>試験直前の確認用。各モジュールの重要公式をまとめました。</p>
               </div>
-              {[1, 2, 3].map(ch => (
+              {[1, 2, 3, 4, 5].map(ch => (
                 <div key={ch}>
                   <div className="chapter-header">
                     <span className="badge-chapter" style={{ fontSize: '0.7rem' }}>Chapter {ch}</span>
@@ -1143,7 +1164,7 @@ function App() {
                         {m.keyFormulas!.map((kf, i) => (
                           <div key={i} className="cs-formula-row">
                             <span className="cs-label">{kf.label}</span>
-                            <div className="cs-formula"><MathDisplay formula={kf.formula} /></div>
+                            <div className="cs-formula"><MathDisplay formula={`\\displaystyle ${kf.formula}`} /></div>
                           </div>
                         ))}
                       </div>

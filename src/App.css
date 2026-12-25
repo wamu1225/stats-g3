@@ -811,7 +811,6 @@ input[type="range"] {
   font-weight: 600;
   color: var(--text-placeholder);
   margin-bottom: 0.2rem;
-  text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 

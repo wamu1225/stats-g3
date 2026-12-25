@@ -24,35 +24,38 @@ const flow: Record<string, Question> = {
     id: 'desc',
     text: 'どのテーマですか？',
     options: [
-      { label: '平均・分散・標準偏差', nextId: null, result: '1.1-descriptive' },
-      { label: 'ヒストグラム・散布図・相関', nextId: null, result: '1.2-visualization' },
-      { label: '度数分布・相対度数', nextId: null, result: '1.1-descriptive' },
+      { label: '平均・中央値・最頻値', nextId: null, result: '1.1-descriptive' },
+      { label: '分散・標準偏差・箱ひげ図', nextId: null, result: '1.6-dispersion' },
+      { label: 'ヒストグラム・度数分布表', nextId: null, result: '1.2-visualization' },
+      { label: '散布図・相関・クロス集計', nextId: null, result: '1.5-correlation' },
+      { label: 'データの集め方・調査の設計', nextId: null, result: '1.3-data-collection' },
+      { label: '時系列データ・移動平均・指数', nextId: null, result: '1.4-timeseries' },
     ]
   },
   prob: {
     id: 'prob',
     text: '確率のどのテーマですか？',
     options: [
-      { label: '確率の定義・加法定理・余事象', nextId: null, result: '2.1-probability' },
-      { label: '条件付き確率・独立', nextId: null, result: '2.2-conditional' },
-      { label: '順列・組合せの数え方', nextId: null, result: '2.3-counting' },
+      { label: '確率の定義・加法定理・条件付き確率', nextId: null, result: '2.1-probability' },
+      { label: '組み合わせと二項分布', nextId: null, result: '3.1-discrete' },
     ]
   },
   dist: {
     id: 'dist',
     text: 'どの確率分布ですか？',
     options: [
-      { label: '二項分布（コイン・良品検査など）', nextId: null, result: '3.1-binomial' },
-      { label: '正規分布・標準化', nextId: null, result: '3.2-normal' },
+      { label: '二項分布（コイン・不良品の個数など）', nextId: null, result: '3.1-discrete' },
+      { label: '正規分布・標準化', nextId: null, result: '3.2-continuous' },
     ]
   },
   infer: {
     id: 'infer',
     text: 'どのテーマですか？',
     options: [
-      { label: '標本と母集団・標本平均の分布', nextId: null, result: '4.1-sampling' },
-      { label: '推定（信頼区間）の基礎', nextId: null, result: '4.2-estimation' },
-      { label: '検定（仮説検定）の入門', nextId: null, result: '4.3-testing' },
+      { label: '標本平均の分布（中心極限定理）', nextId: null, result: '3.3-clt' },
+      { label: '推定（信頼区間）の基礎', nextId: null, result: '4.1-estimation' },
+      { label: '検定（仮説検定）の入門', nextId: null, result: '4.2-testing' },
+      { label: '割合（母比率）の推定と検定', nextId: null, result: '4.4-proportion' },
     ]
   },
 };
