@@ -239,7 +239,7 @@ export function renderFigure(name: string): React.ReactElement | null {
   );
   if (name === 'bayes-tree') return (
     <figure className="g3-figure">
-      <svg viewBox="0 0 380 310" role="img" aria-label="ベイズの定理の樹形図：病気1%・検査の感度90%・偽陽性率5%から、陽性と出た人のうち本当に病気の人の割合を求める" className="g3-fig-svg">
+      <svg viewBox="0 0 380 310" role="img" aria-label="検査の樹形図：病気1%・検査の感度90%・偽陽性率5%から、陽性と出た人のうち本当に病気の人の割合を求める" className="g3-fig-svg">
         <circle cx={20} cy={115} r={4} fill="#334155" />
         <line x1={20} y1={115} x2={110} y2={45} stroke="#94a3b8" strokeWidth={1.5} />
         <line x1={20} y1={115} x2={110} y2={185} stroke="#94a3b8" strokeWidth={1.5} />
