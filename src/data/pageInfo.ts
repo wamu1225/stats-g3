@@ -4,7 +4,7 @@ export const PAGE_UPDATED = {
   home: '2026-12-26',
   guide: '2026-12-26',
   about: '2026-12-26',
-  privacy: '2026-08-06',
+  privacy: '2026-12-26',
 } as const;
 
 /** '2026-12-26' → '2026年12月26日' */

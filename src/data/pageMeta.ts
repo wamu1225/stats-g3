@@ -7,6 +7,9 @@ export const BASE_URL = 'https://study-apps.com/stats-g3';
 
 export interface PageMeta { name: string; title: string; description: string; url: string; noindex?: boolean }
 
+/** 広告のコードを入れない頁。静的HTMLから外し、画面でも行き来のときに頁を読み込み直す */
+export const AD_FREE: readonly string[] = ['randomquiz', 'about', 'privacy'];
+
 const PAGES: Record<string, { name: string; description: string; noindex?: boolean }> = {
   guide: {
     name: '試験ガイドと公式集',
@@ -17,8 +20,8 @@ const PAGES: Record<string, { name: string; description: string; noindex?: boole
     description: `統計検定3級の範囲から${comprehensiveQuizQuestions.length}問をランダムな順で出題するクイズです。`,
     noindex: true,
   },
-  about: { name: 'サイトについて', description: '統計検定 3級 学習リファレンスの内容、出典にしている資料、運営者と問い合わせ先です。' },
-  privacy: { name: 'プライバシーポリシー', description: '統計検定 3級 学習リファレンスのプライバシーポリシー。アクセス解析、広告、クイズの記録の扱いを説明します。' },
+  about: { name: 'サイトについて', description: '3級の出題範囲表と公的統計のうち何をもとに作ったか、計算の確かめ方、間違いを直すときの扱い、運営者の連絡先を載せています。' },
+  privacy: { name: 'プライバシーポリシー', description: 'クイズの記録の保存先、Google AdSense の広告と Cookie、アクセスの計測と、それぞれを断る方法をまとめています。' },
 };
 
 /** slug が null ならトップ */

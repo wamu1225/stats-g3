@@ -11,36 +11,37 @@ export function buildAboutHtml(base: string): string {
   <h1>サイトについて</h1>
   <p class="privacy-updated">最終更新：${jaDate(PAGE_UPDATED.about)}</p>
   <section>
-    <h2>このサイトについて</h2>
-    <p>「統計検定 3級 学習リファレンス」は、統計検定3級の範囲を学ぶ人のための、個人運営の学習サイトです。中学から高校の数学で読める解説と、動かせるグラフ、確認クイズを載せています。</p>
-    <p class="privacy-disclaimer">本サイトは、統計質保証推進協会および日本統計学会の公式サイトではありません。試験の最新情報、申し込み方法、合否については、公式サイトをご確認ください。</p>
-  </section>
-  <section>
-    <h2>載せているもの</h2>
+    <h2>だれのためのサイトか</h2>
+    <p>統計をはじめて学ぶ人が、統計検定3級の範囲を中学から高校の数学で読めるように作っています。中身は次の3つです。</p>
     <ul>
-      <li><strong>学習頁（全${Object.keys(chapterNames).length}章、${modules.length}頁）</strong>：${Object.values(chapterNames).join('、')}</li>
-      <li><strong><a href="${base}/guide/">試験ガイドと公式集</a></strong>：試験の形式、出題範囲と目的から頁を選ぶ表、公式の一覧</li>
-      <li><strong>確認クイズと全範囲クイズ</strong>：学習頁ごとのクイズと、全部の頁から出題する${comprehensiveQuizQuestions.length}問</li>
+      <li><strong>${modules.length}の学習頁</strong>：${Object.values(chapterNames).join('、')}の${Object.keys(chapterNames).length}章です。頁ごとに確認クイズがあります。</li>
+      <li><strong><a href="${base}/guide/">試験ガイドと公式集</a></strong>：試験の形式、目的から頁を選ぶ表、公式の一覧です。</li>
+      <li><strong><a href="${base}/randomquiz/">全範囲クイズ</a></strong>：学習頁とは別に作った${comprehensiveQuizQuestions.length}問です。</li>
     </ul>
   </section>
   <section>
-    <h2>出典にしている資料</h2>
+    <h2>もとにした資料</h2>
+    <p>どこまで扱うかは、${ext('https://www.toukei-kentei.jp/hubfs/files/grade_range/grade3_hani_20181214.pdf', '3級の出題範囲表')}で決めました。t分布のように表に無い内容も一部で扱い、<a href="${base}/guide/#outside">範囲の外の内容の表</a>に分けてあります。</p>
+    <p>実データの例には、国や気象庁の統計を使っています。</p>
     <ul>
-      <li>${ext('https://www.toukei-kentei.jp/hubfs/files/grade_range/grade3_hani_20181214.pdf', '統計検定 3級 出題範囲表')}と、統計検定の公式サイト</li>
-      <li>気象庁の気象データと平年値</li>
-      <li>厚生労働省の国民生活基礎調査と人口動態統計</li>
+      <li>気象庁の気温の観測値と平年値</li>
+      <li>厚生労働省の国民生活基礎調査、人口動態統計</li>
       <li>総務省の消費者物価指数、家計調査、国勢調査</li>
       <li>文部科学省の学校保健統計調査</li>
     </ul>
-    <p>使った資料と数値は、各頁の末尾の「出典」に書いています。出典を書いていない例の数値は、計算の練習用に作ったものです。出題範囲表に無い内容のうち、主なものは${`<a href="${base}/guide/#outside">試験ガイドの表</a>`}にまとめています。</p>
+    <p>調査の年と元の頁へのリンクは、学習頁の終わりの「出典」にあります。出典の無い数値は、練習用に作ったものです。</p>
   </section>
   <section>
-    <h2>運営者と問い合わせ先</h2>
-    <p>個人が運営しています。広告（Google AdSense）を掲載しています。内容の誤りやご意見は、${ext('https://forms.gle/ccMv7oKwz6ysDHBe6', 'お問い合わせフォーム')}からお知らせください。</p>
+    <h2>計算をどう確かめているか</h2>
+    <p>公的統計から求めた割合や平均は、元の数値と式を一緒に載せているので、電卓で同じ計算ができます。検定と推定で使う t 分布の値と p 値は、Python の SciPy でも計算して、同じになることを確かめました。</p>
   </section>
   <section>
-    <h2>免責事項</h2>
-    <p>本サイトの解説、問題、公式は学習目的で作成しており、内容の正確性や完全性を保証するものではありません。本サイトの情報を利用したことによる損害について、運営者は責任を負いかねます。また、統計検定への合格を保証するものではありません。</p>
+    <h2>間違いを直すとき</h2>
+    <p>本文を直したときは、その頁の「最終更新」を直した日に変えます。色や配置だけの変更では、日付を変えません。</p>
+  </section>
+  <section>
+    <h2>作っている人と連絡先</h2>
+    <p>wamu が個人で作り、運営しています。間違いや分かりにくい所は、${ext('https://study-apps.com/contact/', '連絡先の頁')}から知らせてください。</p>
   </section>
 </div>`;
 }

@@ -10,14 +10,16 @@ import { Quiz } from './components/Quiz';
 import { DistributionSelector } from './components/DistributionSelector';
 import { ExamGuide } from './components/ExamGuide';
 import { buildAboutHtml } from './data/aboutPage';
-import { pageMeta, applyMeta } from './data/pageMeta';
+import { pageMeta, applyMeta, AD_FREE } from './data/pageMeta';
 import { FIGURES } from './data/figures';
 import { renderFigure } from './components/Figures';
-import { PAGE_UPDATED, jaDate } from './data/pageInfo';
+import { jaDate } from './data/pageInfo';
+import { PRIVACY_HTML } from './data/privacyPage';
+import { FOOTER_NOTE, FOOTER_LINKS, SERIES_LINKS } from './data/siteFooter';
 import { ChevronLeft, ChevronRight, LayoutDashboard, ArrowRight, Search as SearchIcon, X, Lightbulb, Target, ArrowDown, Dumbbell, Trash2, FileText, Shuffle, CheckCircle2, XCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { sitePath, spaClick } from './utils/spaLink';
-import { cellWidth } from './utils/tableCell';
+import { cellClass } from './utils/tableCell';
 
 const PROGRESS_KEY = 'stats-g3-progress';
 const COMPREHENSIVE_KEY = '__comprehensive__';
@@ -43,7 +45,7 @@ function loadProgress(): Progress {
   try { return JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}'); } catch { return {}; }
 }
 function saveProgress(p: Progress) {
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch { /* 保存できない設定のブラウザでは記録を残さない */ }
 }
 
 // Draw n random items from an array
@@ -53,6 +55,14 @@ function sampleN<T>(arr: T[], n: number): T[] {
 }
 
 type View = 'dashboard' | 'randomquiz' | 'privacy' | 'about' | 'guide';
+
+/** 広告のコードが無い頁とある頁の間は、頁を読み込み直して移ります（移ったなら true） */
+function loadIfAdsDiffer(slug: string | null): boolean {
+  const here = window.location.pathname.split('/').filter(Boolean).pop() ?? '';
+  if (AD_FREE.includes(here) === AD_FREE.includes(slug ?? '')) return false;
+  window.location.assign(sitePath(slug));
+  return true;
+}
 
 function App() {
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null);
@@ -124,6 +134,7 @@ function App() {
   };
 
   const updateModuleId = useCallback((id: string | null) => {
+    if (loadIfAdsDiffer(id)) return;
     const basePath = window.location.pathname.startsWith('/stats-g3/') ? '/stats-g3' : '';
     const newPath = id ? `${basePath}/${id}/` : `${basePath}/`;
     window.history.pushState(null, '', newPath);
@@ -140,12 +151,14 @@ function App() {
   }, []);
 
   const openRandomQuiz = useCallback(() => {
+    if (loadIfAdsDiffer('randomquiz')) return;
     setActiveModuleId(null);
     window.history.pushState(null, '', sitePath('randomquiz'));
     startRandomQuiz();
   }, [startRandomQuiz]);
 
   const switchView = useCallback((newView: View) => {
+    if (loadIfAdsDiffer(newView === 'dashboard' ? null : newView)) return;
     setActiveModuleId(null);
     setView(newView);
     const basePath = window.location.pathname.startsWith('/stats-g3/') ? '/stats-g3' : '';
@@ -265,14 +278,11 @@ function App() {
       const header = rows[0];
       const bodyStart = rows[1] && isSep(rows[1]) ? 2 : 1;
       const body = rows.slice(bodyStart).filter(r => !isSep(r));
-      const th: React.CSSProperties = { border: '1px solid #e2e8f0', padding: '7px 10px', background: 'var(--primary)', color: '#fff', textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' };
-      const keep = (c: string, i: number): React.CSSProperties => { const w = cellWidth(c, i); return w.nowrap ? { whiteSpace: 'nowrap' } : { whiteSpace: 'normal', minWidth: w.minWidth }; };
-      const td: React.CSSProperties = { border: '1px solid #e2e8f0', padding: '7px 10px', verticalAlign: 'top' };
       result.push(
-        <div key={`tbl-${key}`} style={{ overflowX: 'auto', margin: '16px 0' }}>
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.92rem', lineHeight: 1.7 }}>
-            <thead><tr>{header.map((c, i) => <th key={i} className={cellWidth(c, i).nowrap ? 'cell-nowrap' : undefined} style={{ ...th, ...keep(c, i) }}>{parseInlineContent(c)}</th>)}</tr></thead>
-            <tbody>{body.map((r, ri) => <tr key={ri} style={ri % 2 ? { background: 'rgba(0,0,0,0.025)' } : undefined}>{r.map((c, ci) => <td key={ci} className={cellWidth(c, ci).nowrap ? 'cell-nowrap' : undefined} style={{ ...td, ...keep(c, ci) }}>{parseInlineContent(c)}</td>)}</tr>)}</tbody>
+        <div key={`tbl-${key}`} className="md-table-scroll">
+          <table className="md-table">
+            <thead><tr>{header.map((c, i) => <th key={i} className={cellClass(c, i, true)}>{parseInlineContent(c)}</th>)}</tr></thead>
+            <tbody>{body.map((r, ri) => <tr key={ri}>{r.map((c, ci) => <td key={ci} className={cellClass(c, ci, false)}>{parseInlineContent(c)}</td>)}</tr>)}</tbody>
           </table>
         </div>
       );
@@ -346,9 +356,8 @@ function App() {
           <div>
             {/* h1 は各頁の題に使う。トップだけはサイト名が題になる */}
             {!activeModuleId && view === 'dashboard'
-              ? <h1 className="title">統計検定 <span className="title-lv">3級</span></h1>
-              : <p className="title">統計検定 <span className="title-lv">3級</span></p>}
-            <p className="subtitle">はじめての統計・やさしい学習ノート</p>
+              ? <h1 className="title">統計検定 <span className="title-lv">3級</span> <span className="subtitle">学習リファレンス</span></h1>
+              : <p className="title">統計検定 <span className="title-lv">3級</span> <span className="subtitle">学習リファレンス</span></p>}
           </div>
         </a>
         {!activeModuleId && view === 'dashboard' && (
@@ -623,69 +632,20 @@ function App() {
             </motion.div>
           ) : view === 'privacy' ? (
             <motion.div key="privacy" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-              <div className="privacy-page">
-                <h1>プライバシーポリシー</h1>
-                <p className="privacy-updated">最終更新：{jaDate(PAGE_UPDATED.privacy)}</p>
-
-                <section>
-                  <h2>1. サイトについて</h2>
-                  <p>本サイト「統計検定 3級 学習リファレンス」は、統計検定3級の学習を支援することを目的とした個人運営のサイトです。</p>
-                  <p className="privacy-disclaimer">⚠️ 本サイトは、統計質保証推進協会および日本統計学会の公式サイトではありません。試験の出題範囲・申込方法・合否については、必ず公式サイトをご確認ください。本サイトのコンテンツは学習目的で作成されたものであり、内容の正確性・完全性を保証するものではありません。</p>
-                </section>
-
-                <section>
-                  <h2>2. Google Analytics の利用について</h2>
-                  <p>本サイトでは、アクセス状況を把握するために <strong>Google Analytics</strong>（Google LLC 提供）を使用しています。</p>
-                  <p><strong>送信される情報の例：</strong>閲覧したページのURL・滞在時間・使用デバイス・おおまかな地域情報（IPアドレスから推定）など。これらの情報はCookieを通じてGoogleのサーバーに送信されます。個人を特定する情報は収集しません。</p>
-                  <p><strong>利用目的：</strong>コンテンツ改善のためのアクセス分析</p>
-                  <p><strong>オプトアウト：</strong><a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Google アナリティクス オプトアウト アドオン</a>をインストールすることで、データ送信を無効にできます。</p>
-                  <p>Googleのプライバシーポリシーは<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">こちら</a>をご参照ください。</p>
-                </section>
-
-                <section>
-                  <h2>3. Google AdSense の利用について</h2>
-                  <p>本サイトでは、広告配信のために <strong>Google AdSense</strong>（Google LLC 提供）を使用しています。</p>
-                  <p><strong>送信される情報の例：</strong>閲覧履歴・Cookieに保存された識別情報など。これらは広告のパーソナライズ（行動ターゲティング）に使用されます。</p>
-                  <p><strong>利用目的：</strong>サイト運営費用の確保</p>
-                  <p><strong>オプトアウト：</strong><a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer">広告設定ページ</a>でパーソナライズ広告を無効にできます。また、<a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">Digital Advertising Alliance</a> のオプトアウトツールもご利用いただけます。</p>
-                </section>
-
-                <section>
-                  <h2>4. Cookieについて</h2>
-                  <p>本サイトでは、Google Analytics および Google AdSense の機能提供のためにCookieを使用しています。ブラウザの設定からCookieを無効にすることができますが、一部機能が正常に動作しない場合があります。</p>
-                </section>
-
-                <section>
-                  <h2>5. 学習進捗データについて</h2>
-                  <p>クイズの得点・完了状況は、お使いのブラウザの <strong>ローカルストレージ</strong> にのみ保存されます。このデータは外部サーバーへ送信されることはなく、運営者も閲覧できません。ブラウザのデータ削除により消去されます。</p>
-                </section>
-
-                <section>
-                  <h2>6. コンテンツの免責事項</h2>
-                  <p>本サイトの解説・問題・公式は学習目的で作成されており、内容の正確性を保証するものではありません。本サイトの情報を利用したことによるいかなる損害についても、運営者は責任を負いかねます。また、本サイトは統計検定への合格を保証するものではありません。</p>
-                </section>
-
-                <section>
-                  <h2>7. 本ポリシーの変更</h2>
-                  <p>本ポリシーは予告なく変更される場合があります。変更後のポリシーはこのページへの掲載をもって効力を生じます。</p>
-                </section>
-              </div>
+              <div dangerouslySetInnerHTML={{ __html: PRIVACY_HTML }} />
             </motion.div>
           ) : null}
         </AnimatePresence>
       </main>
 
       <footer className="site-footer">
-        <p className="footer-disclaimer">
-          本サイトは個人が運営する学習サイトで、統計質保証推進協会および日本統計学会の公式サイトではありません。申し込み方法や試験の最新の決まりは、公式サイトで確かめてください。
-        </p>
+        <p className="footer-disclaimer">{FOOTER_NOTE}</p>
         <div className="footer-links">
           <a className="footer-link" href={sitePath('about')} onClick={spaClick(() => switchView('about'))}>サイトについて</a>
           <a className="footer-link" href={sitePath('privacy')} onClick={spaClick(() => switchView('privacy'))}>プライバシーポリシー</a>
-          <a className="footer-link" href="https://study-apps.com/editorial-policy/">編集方針</a>
-          <a className="footer-link" href="https://forms.gle/ccMv7oKwz6ysDHBe6" target="_blank" rel="noopener noreferrer">お問い合わせ</a>
+          {FOOTER_LINKS.map((l) => <a key={l.href} className="footer-link" href={l.href}>{l.label}</a>)}
         </div>
-        <p className="footer-series">同じシリーズ：<a className="footer-link" href="https://study-apps.com/stats-g2/">統計検定 2級</a> <a className="footer-link" href="https://study-apps.com/stats-pre1/">統計検定 準1級</a></p>
+        <p className="footer-series">{SERIES_LINKS.map((l) => <a key={l.href} className="footer-link" href={l.href}>{l.label}</a>)}</p>
         <p className="footer-copy">© {new Date().getFullYear()} 統計検定 3級 学習リファレンス</p>
       </footer>
     </div>

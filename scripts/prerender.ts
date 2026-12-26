@@ -5,15 +5,17 @@ import katex from 'katex';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { modules } from '../src/data/modules';
 import { comprehensiveQuizQuestions } from '../src/data/comprehensiveQuiz';
-import { pageMeta, SITE_NAME, BASE_URL, type PageMeta } from '../src/data/pageMeta';
+import { pageMeta, AD_FREE, SITE_NAME, BASE_URL, type PageMeta } from '../src/data/pageMeta';
 import { buildAboutHtml } from '../src/data/aboutPage';
-import { cellWidth } from '../src/utils/tableCell';
+import { cellClass } from '../src/utils/tableCell';
 import { chapterNames } from '../src/data/chapters';
 import { FIGURES } from '../src/data/figures';
 import { STATIC_GRAPHS } from '../src/data/staticGraphs';
 import { renderFigure } from '../src/components/Figures';
 import { buildExamGuideHtml } from '../src/data/examGuide';
 import { PAGE_UPDATED, jaDate } from '../src/data/pageInfo';
+import { PRIVACY_HTML } from '../src/data/privacyPage';
+import { FOOTER_NOTE, FOOTER_LINKS, SERIES_LINKS } from '../src/data/siteFooter';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const INDEX_HTML_PATH = path.join(DIST_DIR, 'index.html');
@@ -80,11 +82,6 @@ function stripLeadingMarker(text: string): string {
   return markerKey ? text.slice(markerKey.length).trim() : text;
 }
 
-const cellCss = (c: string, col: number) => {
-  const w = cellWidth(c, col);
-  return w.nowrap ? ';white-space:nowrap' : `;min-width:${w.minWidth}`;
-};
-
 // head の title、description、canonical などを頁のものに差し替える。値は pageMeta.ts（画面と共通）
 function withMeta(html: string, meta: PageMeta): string {
   const d = escHtml(meta.description), n = escHtml(meta.title);
@@ -105,10 +102,26 @@ function withMeta(html: string, meta: PageMeta): string {
   return html;
 }
 
-const HUB_BAR = '<div style="background:#eff6ff;border-bottom:1px solid #bfdbfe;padding:10px 16px;font-size:0.88rem;text-align:center;margin-bottom:16px;border-radius:6px;max-width:860px;margin-left:auto;margin-right:auto"><a href="https://study-apps.com/" style="color:#1e3a8a;text-decoration:none;font-weight:600">← study-apps.com 学習サイト集トップへ</a></div>';
+const HUB_BAR = '<div style="background:#eff6ff;border-bottom:1px solid #bfdbfe;padding:10px 16px;font-size:0.88rem;text-align:center;margin-bottom:16px;border-radius:6px;max-width:860px;margin-left:auto;margin-right:auto"><a href="https://study-apps.com/" style="color:#1e3a8a;text-decoration:none;font-weight:600">← 統計検定の学習サイト（3級・2級・準1級）トップへ</a></div>';
+// 頁の下の欄。画面の footer と同じ文とリンク
+const footerLink = (l: { label: string; href: string }) => `<a href="${l.href}" style="color:#2563eb">${l.label}</a>`;
+const FOOTER = `<footer style="font-size:0.8rem;color:#595959;margin-top:24px;border-top:1px solid #ddd;padding-top:12px">
+    <p style="margin:0 0 8px">${FOOTER_NOTE}</p>
+    <p style="margin:0 0 4px;display:flex;flex-wrap:wrap;gap:4px 16px">${[{ label: 'サイトについて', href: '/stats-g3/about/' }, { label: 'プライバシーポリシー', href: '/stats-g3/privacy/' }, ...FOOTER_LINKS].map(footerLink).join(' ')}</p>
+    <p style="margin:0;display:flex;flex-wrap:wrap;gap:4px 16px">${SERIES_LINKS.map(footerLink).join(' ')}</p>
+  </footer>`;
+
+// 広告のコードを取り除く（操作だけの頁と、運営の説明の頁に使う）
+const withoutAds = (html: string) => {
+  const out = html.replace(/\s*<script async src="https:\/\/pagead2\.googlesyndication\.com\/[^"]*"\s+crossorigin="anonymous"><\/script>/, '');
+  if (out === html || out.includes('googlesyndication')) throw new Error('広告のコードを外せません。index.html の書き方を確かめてください');
+  return out;
+};
+
 const shell = (body: string) => `${HUB_BAR}<article id="static-fallback" style="font-family:sans-serif;line-height:1.7;max-width:860px;margin:0 auto;padding:24px 16px">
   <nav style="margin-bottom:16px"><a href="/stats-g3/" style="color:#2563eb;text-decoration:none">← ホームへ戻る</a></nav>
   ${body}
+  ${FOOTER}
 </article>`;
 
 function mdToHtml(content: string): string {
@@ -131,9 +144,9 @@ function mdToHtml(content: string): string {
         .filter((cells) => !cells.every((c) => /^:?-+:?$/.test(c) || c === ''));
       if (parsed.length) {
         const [head, ...body] = parsed;
-        const th = head.map((c, ci) => `<th style="text-align:left;padding:6px 10px;background:#eff6ff;border-bottom:2px solid #bfdbfe${cellCss(c, ci)}">${inlineHtml(c)}</th>`).join('');
-        const trs = body.map((cells) => '<tr>' + cells.map((c, ci) => `<td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top${cellCss(c, ci)}">${inlineHtml(c)}</td>`).join('') + '</tr>').join('');
-        out.push(`<div style="overflow-x:auto;margin:14px 0"><table style="border-collapse:collapse;width:100%;font-size:0.92rem"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table></div>`);
+        const th = head.map((c, ci) => `<th class="${cellClass(c, ci, true)}">${inlineHtml(c)}</th>`).join('');
+        const trs = body.map((cells) => '<tr>' + cells.map((c, ci) => `<td class="${cellClass(c, ci, false)}">${inlineHtml(c)}</td>`).join('') + '</tr>').join('');
+        out.push(`<div class="md-table-scroll"><table class="md-table"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table></div>`);
       }
       continue;
     }
@@ -177,7 +190,7 @@ const moduleListHtml = modules.map(m =>
   `<li style="margin-bottom:12px"><a href="/stats-g3/${m.id}/" style="color:#2563eb;font-weight:600;text-decoration:none">${m.title}</a><br><span style="color:#555;font-size:0.9rem">${m.description}</span></li>`
 ).join('\n');
 
-const rootStaticContent = `<div style="background:#eff6ff;border-bottom:1px solid #bfdbfe;padding:10px 16px;font-size:0.88rem;text-align:center;margin-bottom:16px;border-radius:6px;max-width:860px;margin-left:auto;margin-right:auto"><a href="https://study-apps.com/" style="color:#1e3a8a;text-decoration:none;font-weight:600">← study-apps.com 学習サイト集トップへ</a></div><article id="static-fallback" style="font-family:sans-serif;line-height:1.7;max-width:860px;margin:0 auto;padding:24px 16px">
+const rootStaticContent = `${HUB_BAR}<article id="static-fallback" style="font-family:sans-serif;line-height:1.7;max-width:860px;margin:0 auto;padding:24px 16px">
   <h1 style="font-size:1.8rem;font-weight:700;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-bottom:16px">統計検定 3級 学習リファレンス</h1>
   <p style="color:#444;margin-bottom:24px">${escHtml(pageMeta(null).description)}</p>
   <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:12px">学習モジュール一覧</h2>
@@ -187,10 +200,8 @@ ${moduleListHtml}
   <nav style="margin-top:32px;border-top:1px solid #ddd;padding-top:16px;display:flex;gap:16px;flex-wrap:wrap">
     <a href="/stats-g3/guide/" style="color:#2563eb">試験ガイドと公式集</a>
     <a href="/stats-g3/randomquiz/" style="color:#2563eb">全範囲クイズ</a>
-    <a href="/stats-g3/about/" style="color:#2563eb">サイトについて</a>
-    <a href="/stats-g3/privacy/" style="color:#2563eb;font-size:0.85rem">プライバシーポリシー</a>
   </nav>
-  <p style="font-size:0.8rem;color:#888;margin-top:20px;border-top:1px solid #eee;padding-top:12px">※本サイトは個人による学習支援サイトであり、統計質保証推進協会・日本統計学会の公式サイトではありません。</p>
+  ${FOOTER}
 </article>`;
 
 let rootIndexHtml = withMeta(templateHtml, pageMeta(null)).replace('<div id="root"></div>', `<div id="root">${rootStaticContent}</div>`);
@@ -245,7 +256,7 @@ for (const mod of modules) {
 
   let modHtml = withMeta(subDirTemplateHtml, pageMeta(mod.id));
 
-  const seoContentHtml = `<div style="background:#eff6ff;border-bottom:1px solid #bfdbfe;padding:10px 16px;font-size:0.88rem;text-align:center;margin-bottom:16px;border-radius:6px;max-width:860px;margin-left:auto;margin-right:auto"><a href="https://study-apps.com/" style="color:#1e3a8a;text-decoration:none;font-weight:600">← study-apps.com 学習サイト集トップへ</a></div><article id="static-fallback" style="font-family:sans-serif;line-height:1.7;max-width:860px;margin:0 auto;padding:24px 16px">
+  const seoContentHtml = `${HUB_BAR}<article id="static-fallback" style="font-family:sans-serif;line-height:1.7;max-width:860px;margin:0 auto;padding:24px 16px">
   <nav style="margin-bottom:16px"><a href="/stats-g3/" style="color:#2563eb;text-decoration:none">← 学習リファレンス ホーム</a></nav>
   <h1 style="font-size:1.6rem;font-weight:700;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-bottom:12px">${mod.title}</h1>
   <p style="color:#555;margin-bottom:20px;font-size:1.05rem">${mod.description}</p>
@@ -259,7 +270,7 @@ for (const mod of modules) {
   <nav style="margin-top:32px;border-top:1px solid #ddd;padding-top:16px">
     <a href="/stats-g3/" style="color:#2563eb;text-decoration:none">← ホームへ戻る</a>
   </nav>
-  <p style="font-size:0.8rem;color:#888;margin-top:20px;border-top:1px solid #eee;padding-top:12px">※本サイトは個人による学習支援サイトであり、統計質保証推進協会・日本統計学会の公式サイトではありません。</p>
+  ${FOOTER}
 </article>`;
 
   modHtml = modHtml.replace('<div id="root"></div>', `<div id="root">${seoContentHtml}</div>`);
@@ -300,44 +311,7 @@ const staticPageContents: Record<string, string> = {
   <ul style="list-style:none;padding:0">
     ${modules.map(m => `<li style="margin-bottom:6px"><a href="/stats-g3/${m.id}/" style="color:#2563eb;text-decoration:none;font-size:0.95rem">${escHtml(m.title)}</a></li>`).join('\n    ')}
   </ul>`),
-  privacy: shell(`<h1 style="font-size:1.6rem;font-weight:700;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-bottom:8px">プライバシーポリシー</h1>
-  <p style="color:#888;font-size:0.9rem;margin-bottom:24px">最終更新：${jaDate(PAGE_UPDATED.privacy)}</p>
-  <section style="margin-bottom:24px">
-    <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:8px">1. サイトについて</h2>
-    <p style="color:#444">本サイト「統計検定 3級 学習リファレンス」は、統計検定3級の学習を支援することを目的とした個人運営のサイトです。</p>
-    <p style="color:#444">本サイトは、統計質保証推進協会および日本統計学会の公式サイトではありません。試験の出題範囲・申込方法・合否については、必ず公式サイトをご確認ください。本サイトのコンテンツは学習目的で作成されたものであり、内容の正確性・完全性を保証するものではありません。</p>
-  </section>
-  <section style="margin-bottom:24px">
-    <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:8px">2. Google Analytics の利用について</h2>
-    <p style="color:#444">本サイトでは、アクセス状況を把握するために <strong>Google Analytics</strong>（Google LLC 提供）を使用しています。</p>
-    <p style="color:#444"><strong>送信される情報の例：</strong>閲覧したページのURL・滞在時間・使用デバイス・おおまかな地域情報（IPアドレスから推定）など。これらの情報はCookieを通じてGoogleのサーバーに送信されます。個人を特定する情報は収集しません。</p>
-    <p style="color:#444"><strong>利用目的：</strong>コンテンツ改善のためのアクセス分析</p>
-    <p style="color:#444"><strong>オプトアウト：</strong><a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" style="color:#2563eb">Google アナリティクス オプトアウト アドオン</a>をインストールすることで、データ送信を無効にできます。</p>
-    <p style="color:#444">Googleのプライバシーポリシーは<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" style="color:#2563eb">こちら</a>をご参照ください。</p>
-  </section>
-  <section style="margin-bottom:24px">
-    <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:8px">3. Google AdSense の利用について</h2>
-    <p style="color:#444">本サイトでは、広告配信のために <strong>Google AdSense</strong>（Google LLC 提供）を使用しています。</p>
-    <p style="color:#444"><strong>送信される情報の例：</strong>閲覧履歴・Cookieに保存された識別情報など。これらは広告のパーソナライズ（行動ターゲティング）に使用されます。</p>
-    <p style="color:#444"><strong>利用目的：</strong>サイト運営費用の確保</p>
-    <p style="color:#444"><strong>オプトアウト：</strong><a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" style="color:#2563eb">広告設定ページ</a>でパーソナライズ広告を無効にできます。また、<a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="color:#2563eb">Digital Advertising Alliance</a> のオプトアウトツールもご利用いただけます。</p>
-  </section>
-  <section style="margin-bottom:24px">
-    <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:8px">4. Cookieについて</h2>
-    <p style="color:#444">本サイトでは、Google Analytics および Google AdSense の機能提供のためにCookieを使用しています。ブラウザの設定からCookieを無効にすることができますが、一部機能が正常に動作しない場合があります。</p>
-  </section>
-  <section style="margin-bottom:24px">
-    <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:8px">5. 学習進捗データについて</h2>
-    <p style="color:#444">クイズの得点・完了状況は、お使いのブラウザの <strong>ローカルストレージ</strong> にのみ保存されます。このデータは外部サーバーへ送信されることはなく、運営者も閲覧できません。ブラウザのデータ削除により消去されます。</p>
-  </section>
-  <section style="margin-bottom:24px">
-    <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:8px">6. コンテンツの免責事項</h2>
-    <p style="color:#444">本サイトの解説・問題・公式は学習目的で作成されており、内容の正確性を保証するものではありません。本サイトの情報を利用したことによるいかなる損害についても、運営者は責任を負いかねます。また、本サイトは統計検定への合格を保証するものではありません。</p>
-  </section>
-  <section>
-    <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:8px">7. 本ポリシーの変更</h2>
-    <p style="color:#444">本ポリシーは予告なく変更される場合があります。変更後のポリシーはこのページへの掲載をもって効力を生じます。</p>
-  </section>`),
+  privacy: shell(PRIVACY_HTML),
 };
 
 for (const [page, bodyHtml] of Object.entries(staticPageContents)) {
@@ -353,7 +327,7 @@ for (const [page, bodyHtml] of Object.entries(staticPageContents)) {
     inLanguage: 'ja',
     isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: `${BASE_URL}/` },
   };
-  const pageHtml = withMeta(subDirTemplateHtml, meta)
+  const pageHtml = withMeta(AD_FREE.includes(page) ? withoutAds(subDirTemplateHtml) : subDirTemplateHtml, meta)
     .replace('<div id="root"></div>', () => `<div id="root">${bodyHtml}</div>`)
     .replace('</head>', () => `<script type="application/ld+json">${JSON.stringify(pageJsonLd)}</script>\n  </head>`);
   fs.writeFileSync(path.join(pageDir, 'index.html'), pageHtml);
