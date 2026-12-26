@@ -1,73 +1,14 @@
 <!doctype html>
 <html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>公式集 | 統計検定 3級 学習リファレンス</title>
-    <meta name="description" content="統計検定3級の重要公式を一覧にまとめました。平均・分散・標準偏差・確率分布・推定・検定・回帰分析の公式をすばやく確認できます。" />
-    <meta property="og:title" content="公式集 | 統計検定 3級 学習リファレンス" />
-    <meta property="og:description" content="統計検定3級の重要公式を一覧にまとめました。平均・分散・標準偏差・確率分布・推定・検定・回帰分析の公式をすばやく確認できます。" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://study-apps.com/stats-g3/cheatsheet/" />
-    <link rel="canonical" href="https://study-apps.com/stats-g3/cheatsheet/" />
-    <meta property="og:image" content="https://study-apps.com/stats-g3/ogp.png" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="公式集 | 統計検定 3級 学習リファレンス" />
-    <meta name="twitter:description" content="統計検定3級の重要公式を一覧にまとめました。平均・分散・標準偏差・確率分布・推定・検定・回帰分析の公式をすばやく確認できます。" />
-    <meta name="twitter:image" content="https://study-apps.com/stats-g3/ogp.png" />
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-G6K27V3P4S"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-G6K27V3P4S');
-    </script>
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9102538151148380"
-     crossorigin="anonymous"></script>
-    <script>
-      // Restore URL after GitHub Pages 404 redirect (?/path/ → /stats-g3/path/)
-      (function () {
-        var s = window.location.search;
-        if (s[1] === '/') {
-          var decoded = s.slice(1).split('&').map(function (p) { return p.replace(/~and~/g, '&'); });
-          window.history.replaceState(
-            null, null,
-            '/stats-g3' + decoded[0] +
-            (decoded.slice(1).length ? '?' + decoded.slice(1).join('&') : '') +
-            window.location.hash
-          );
-        }
-      })();
-    </script>
-    <script type="module" crossorigin src="../assets/index-CcG43b-_.js"></script>
-    <link rel="modulepreload" crossorigin href="../assets/rolldown-runtime-COnpUsM8.js">
-    <link rel="modulepreload" crossorigin href="../assets/motion-Ml2aNURp.js">
-    <link rel="modulepreload" crossorigin href="../assets/react-DL9wba-t.js">
-    <link rel="modulepreload" crossorigin href="../assets/recharts-DQBNLGry.js">
-    <link rel="modulepreload" crossorigin href="../assets/katex-BqFIlC7c.js">
-    <link rel="stylesheet" crossorigin href="../assets/index-DgaJj-1A.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"公式集","description":"統計検定3級の重要公式を一覧にまとめました。平均・分散・標準偏差・確率分布・推定・検定・回帰分析の公式をすばやく確認できます。","url":"https://study-apps.com/stats-g3/cheatsheet/","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"統計検定 3級 学習リファレンス","url":"https://study-apps.com/stats-g3/"}}</script>
-  </head>
-  <body>
-    <div id="root"><div style="background:#eff6ff;border-bottom:1px solid #bfdbfe;padding:10px 16px;font-size:0.88rem;text-align:center;margin-bottom:16px;border-radius:6px;max-width:860px;margin-left:auto;margin-right:auto"><a href="https://study-apps.com/" style="color:#1e3a8a;text-decoration:none;font-weight:600">← study-apps.com 学習サイト集トップへ</a></div><article id="static-fallback" style="font-family:sans-serif;line-height:1.7;max-width:860px;margin:0 auto;padding:24px 16px">
-  <nav style="margin-bottom:16px"><a href="/stats-g3/" style="color:#2563eb;text-decoration:none">← ホームへ戻る</a></nav>
-  <h1 style="font-size:1.6rem;font-weight:700;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-bottom:20px">公式集</h1>
-  <p style="color:#555;margin-bottom:24px">統計検定3級の重要公式を分野別にまとめています。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">平均・分散・標準偏差</h2>
-  <p style="color:#444">平均（算術平均）はデータの合計をデータ数で割った値。分散はデータの散らばりを表し、標準偏差は分散の正の平方根です。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">確率の基本ルール</h2>
-  <p style="color:#444">和の法則：P(AまたはB) = P(A) + P(B) − P(AかつB)。積の法則（独立な場合）：P(AかつB) = P(A) × P(B)。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">二項分布</h2>
-  <p style="color:#444">試行回数n、成功確率pのとき、成功回数Xは二項分布B(n,p)に従います。期待値はnp、分散はnp(1−p)です。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">正規分布・標準化</h2>
-  <p style="color:#444">正規分布N(μ,σ²)において、標準化変量Z=(X−μ)/σは標準正規分布N(0,1)に従います。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">信頼区間（母平均）</h2>
-  <p style="color:#444">標本平均から母平均の95%信頼区間：標本平均 ± 1.96 × (母標準偏差 / √n)。</p>
-  <h2 style="font-size:1.2rem;font-weight:700;margin:20px 0 8px">相関係数</h2>
-  <p style="color:#444">相関係数rは−1から1の値をとり、1に近いほど正の相関、−1に近いほど負の相関が強いことを示します。</p>
-  <p style="margin-top:24px"><a href="/stats-g3/" style="color:#2563eb">← ホームへ戻る</a></p>
-</article></div>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公式集は試験ガイドの頁に移りました | 統計検定 3級 学習リファレンス</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://study-apps.com/stats-g3/guide/">
+<meta http-equiv="refresh" content="0; url=/stats-g3/guide/#formulas">
+</head>
+<body>
+<p>公式集は試験ガイドの頁に移りました。<a href="/stats-g3/guide/#formulas">移った先を開く</a></p>
+</body>
 </html>
