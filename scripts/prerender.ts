@@ -232,7 +232,7 @@ for (const mod of modules) {
       return escHtml(tok);
     }).join('').replace(/\*\*(.*?)\*\*/g, '$1');
     return `<div style="margin-bottom:12px;padding:12px;background:#f8fafc;border-radius:6px;border-left:3px solid #2563eb">
-  <p style="margin:0 0 6px;font-weight:600;color:#1e3a5f">Q${qi + 1}. ${renderInline(q.question).replace(/\n/g, '<br>')}</p>
+  <p style="margin:0 0 6px;font-weight:600;color:#1e3a5f">Q${qi + 1}. ${q.question.split('\n').map(renderInline).join('<br>')}</p>
   <ol style="margin:0 0 8px;padding-left:24px;color:#444;font-size:0.92rem">${q.options.map((o) => `<li>${renderInline(o)}</li>`).join('')}</ol>
   <p style="margin:0;color:#444;font-size:0.92rem"><strong>正解：${q.correctAnswer + 1}番。</strong>${renderInline(q.explanation)}</p>
 </div>`;
